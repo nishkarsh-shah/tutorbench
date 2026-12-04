@@ -35,6 +35,7 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 | `id` | yes | lowercase letters, digits, hyphens. Progress is saved under this id, so keep it the same when you rebuild a course. |
 | `title` | yes | Short: becomes the page title. |
 | `mode` | no | `"exam"` (default) or `"learn"`. Learn mode is for learning with no test: the player drops priority tags, instructor wording and the countdown, and calls the last two pages "Review" and "Quick reference". In learn mode `priority` is not needed, `testDate` (if given) means "finish by", and `sheetPages` is ignored. |
+| `refresher` | no | `true` when the student has studied this before (a re-sit, a refresher, "I'm rusty"). Works with either mode. The Plan page opens with a check-in card: the student answers each topic's check-in questions from memory, and topics they still get right are marked "Still know it" and left out of the plan. Lessons open on the Rule instead of the Bridge. Needs `"checkin": true` on at least two questions in every lesson topic (see below). |
 | `goal`, `summary` | no | One line each, in the student's words where possible. |
 | `testDate` | no | `YYYY-MM-DD`. Turns on the countdown and the day-by-day plan. |
 | `busyDays` | no | Dates the plan skips. |
@@ -93,6 +94,8 @@ Every question has `id`, `type`, `prompt` (not `card`), and `check`, which says 
 Only `key` and `self` show a label, so questions don't all repeat the same badge.
 
 Optional on any question: `hints`, a list of short nudges revealed one at a time (never the answer), and `"trap": true` to put it in the Weak spots trap drill.
+
+Refresher courses only: `"checkin": true` puts a question in the check-in. Give every lesson topic at least two (topics that are only an instructor review or mock problem, with a `brief` and no `rule`, are exempt and always stay in the plan). Pick questions that show whether the core skill is still there, not the trickiest ones. At least one per topic should be something other than multiple choice, so a lucky guess can't skip a topic. Check-in questions can't be `written` or `card`, because the player has to grade them on the spot. The check-in hides hints and the solution until the student answers, and a topic ends after its first miss or "I don't remember".
 
 Every question except `mcq`, `written` and `card` needs a `solution` (worked steps).
 
