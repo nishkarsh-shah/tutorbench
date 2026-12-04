@@ -18,7 +18,23 @@ Don't ask the student which mode they want. Work it out:
 - **A course site or textbook site named** → run the browser check in step 2.
 - **Nothing yet** → step 1A: ask for materials.
 
-Shortcuts, never required (the main command already covers them): `tutor add: <materials>` means update the existing tutor with these materials; `tutor help` means show this section as a short list with one example each, and nothing else.
+Shortcuts, never required (the main command already covers them): `tutor add: <materials>` means update the existing tutor with these materials; `tutor help` means reply with exactly the help text below, and nothing else:
+
+```text
+Tutorbench builds a study tutor from your own course materials.
+
+• /tutor or tutor: <your course>: start a new tutor
+  e.g. tutor: Calc 1 midterm Friday, chapters 2–4, review sheet attached
+• No test? Say so and you get a learning path instead
+  e.g. tutor: learn SQL basics from scratch, about two weeks
+• Studied it before? Say so and it starts with a quick check-in that skips what you still know
+  e.g. tutor: Stats re-sit on the 18th, I took it last year
+• tutor add: <new files or notes>: add to your existing tutor and keep your progress
+  e.g. tutor add: here's the practice test my instructor just posted
+• tutor help: show this list
+
+Helps most: a review sheet or practice test, the syllabus, slides or notes, and your test date.
+```
 
 Keep the first reply cheap: if the student gave nothing, the first reply is only the short materials message from step 1A. Don't open files, sites or references, or start building, until they answer.
 
@@ -30,6 +46,8 @@ Set `mode` in the course file. It changes the labels, the plan and the tone, so 
 - **`learn`**: the student wants to learn a subject or skill with no test (for example "learn AI and data basics"). No priorities, no instructor wording, no countdown. The player shows "Review" instead of Weak spots and "Quick reference" instead of cheat sheet.
 
 Decide from the command text and the materials. If it's unclear, make the popup's first question "Is there a test?" (see step 1C). A certification or interview counts as `exam`. Everything below applies to both modes unless it says "exam only" or "learn only".
+
+**Refresher switch** (`"refresher": true`, works with either mode): turn it on when the student has studied this before: they say so ("took it last year", "re-sit", "rusty", "refresher", "need it back for the next course") or pick "I've studied this before" in the popup. Don't ask about it separately. The tutor then opens with a short check-in on the Plan page, and topics the student still knows drop out of the plan. Nothing else changes for the student, so write the full course as usual (every layer, including the Bridge) and flag check-in questions as described in step 4. Leave it off for anyone new to the subject.
 
 ## Fixed settings
 
@@ -63,7 +81,7 @@ Files can't go through a popup, so materials and questions are two separate step
 
 1. **What's this for?** Options: "A test or exam (type the date under Other)", "A high grade (type the target under Other)", "Learning it, no test". Skip if the command or materials already make it clear. Their own words under Other (e.g. "AWS Cloud Practitioner", "conversational Spanish by June"). "Learning it, no test" means `mode: learn`.
 2. **Exam mode: when is the test, and which days are you busy?** Options: "This week", "Next week", "No fixed date". The exact date and busy days go under Other. Skip if the materials give the date and the student has no busy days to mention. **Learn mode instead: how deep?** Options: "A solid overview", "Practical, hands-on", "Deep, step by step". Skip it if the goal already says.
-3. **Your background, in your own words.** Options: "Keep it general", "I'll describe it under Other (e.g. nursing student, weak at chemistry)". Never offer subject presets: their words drive the Bridge layer.
+3. **Your background, in your own words.** Options: "Keep it general", "I've studied this before and need a refresher", "I'll describe it under Other (e.g. nursing student, weak at chemistry)". Never offer subject presets: their words drive the Bridge layer. The refresher option turns on the refresher switch; skip it if they already said so.
 
 A popup holds at most four questions. For a Minimal build (step 1b) add the topics and test-format questions to this popup, up to the limit, and put the textbook question in a short follow-up.
 
@@ -119,6 +137,7 @@ For each topic, in teaching order:
 - **Rule**: the rule or formula, exact and short, plus the **traps** students fall into.
 - **Example**: one fully worked example, every step shown, in the same format the test uses.
 - **Practice**: questions in the detected test format (learn mode: a mix of formats that apply the idea; for programming and data topics, use `code` questions with real small tasks, adding `"packages": ["numpy"]` or `pandas` where needed). If the test grades the work shown (most math, science and accounting problems), pair numeric questions with a few `written` ones whose rubric lists the steps. Give harder questions one or two `hints` that nudge without giving the answer. Cover every review question's skill with at least one practice question in the same form, plus homework skills. Aim for 4–8 per topic, more for `certain` topics. Mark the questions that test a classic trap with `"trap": true`.
+- **Refresher only, check-in**: in every lesson topic, mark at least two questions `"checkin": true`: ones that show whether the core skill is still there, at least one of them not multiple choice, never `written` or `card`. `build.py` refuses a refresher course without them.
 
 Give each instructor review problem and mock exam problem its own topic with a `brief` (the shared setup) and its parts as questions, grouped under "Instructor review" or "Mock test". Use `group` for chapters whenever there are more than about eight topics: a full unit is often 30–40 topics and 100+ questions, and that's fine.
 
@@ -176,6 +195,6 @@ Tell the student, briefly:
 - the link,
 - what's in it (topics, how many questions, the format it practises),
 - exam mode: anything flagged for them to check with their instructor,
-- what to do first (exam: open Plan and start today's first topic; the plan spreads the topics over the days left, skips busy days, and saves the last day for the Weak spots tab on its own. Learn: open Learn and start with the first topic; the home page keeps a Continue button).
+- what to do first (exam: open Plan and start today's first topic; the plan spreads the topics over the days left, skips busy days, and saves the last day for the Weak spots tab on its own. Learn: open Learn and start with the first topic; the home page keeps a Continue button. Refresher: start with the check-in card at the top of Plan; it takes a few minutes and trims the plan to what they've forgotten).
 
 Save the course file as `course.json` next to `tutor.html` and tell the student where it is, so `tutor add` can extend the same course later. Progress is saved in their browser only. If they come back with new materials or a later test, update the same course file and republish to the same artifact.

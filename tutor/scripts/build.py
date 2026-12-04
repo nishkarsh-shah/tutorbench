@@ -65,6 +65,7 @@ def check(course):
             W(f"topic {tid}: no practice questions")
         for q in qs:
             check_q(q, tid, seen, E, W)
+    refresher_checks(course, E, W)
     if course.get("sheetPages") not in (None, 1, 2):
         E("sheetPages must be 1 or 2")
     sheet = course.get("sheet", [])
@@ -85,6 +86,32 @@ def check(course):
     elif not errs:
         sheet_fit(course, E, W)
     return errs, warns
+
+
+def refresher_checks(course, E, W):
+    """refresher: true adds a check-in. Each lesson topic needs check-in questions the player can grade on the spot."""
+    on = course.get("refresher", False)
+    if not isinstance(on, bool):
+        return E("refresher must be true or false")
+    flagged = [(t, q) for t in course.get("topics", []) for q in t.get("questions", []) if q.get("checkin")]
+    if not on:
+        if flagged:
+            W("some questions have 'checkin' but refresher is not true, so the player ignores them")
+        return
+    for t, q in flagged:
+        if q.get("checkin") is not True:
+            E(f"question {q.get('id')} ({t.get('id')}): checkin must be true")
+        if q.get("type") in ("written", "card"):
+            E(f"question {q.get('id')} ({t.get('id')}): check-in questions must be graded by the player, so not {q.get('type')}")
+    for t in course.get("topics", []):
+        qs = t.get("questions", [])
+        if not qs or (t.get("brief") and not t.get("rule")):
+            continue  # instructor review and mock problems are always practised, never skipped
+        ci = [q for q in qs if q.get("checkin")]
+        if len(ci) < 2:
+            E(f"topic {t.get('id')}: refresher courses need at least 2 questions with \"checkin\": true in every lesson topic (found {len(ci)})")
+        elif all(q.get("type") == "mcq" for q in ci) and any(q.get("type") not in ("mcq", "written", "card") for q in qs):
+            W(f"topic {t.get('id')}: every check-in question is multiple choice, so a lucky guess can skip the topic. Flag one of its other questions as a check-in too")
 
 
 FIT = {}
@@ -257,7 +284,10 @@ def main():
     build(course, sys.argv[2])
     nq = sum(len(t.get("questions", [])) for t in course["topics"])
     print(f"Built {sys.argv[2]}: {len(course['topics'])} topics, {nq} questions, {len(warns)} warnings.")
-    print(f"Mode: {course.get('mode', 'exam')}.")
+    print(f"Mode: {course.get('mode', 'exam')}{', refresher' if course.get('refresher') else ''}.")
+    if course.get("refresher"):
+        nci = sum(1 for t in course["topics"] for q in t.get("questions", []) if q.get("checkin"))
+        print(f"Check-in: {nci} questions.")
     if FIT:
         (a, _, f1), (b, used, f2) = FIT[1], FIT[2]
         size = lambda pt: "very large" if pt >= 12 else "comfortable" if pt >= 8 else "small" if pt >= 7 else "very small"

@@ -184,6 +184,10 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .check li{display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
 .check li:first-child{border-top:0}
 .note{color:var(--dim);font-size:13px;margin-top:40px}
+[hidden]{display:none!important}
+.tag.known{color:#8ee6d4;border-color:rgba(34,210,180,.38);background:rgba(34,210,180,.06)}
+.ci-card p{margin:2px 0 14px;color:var(--mute);font-size:15px;line-height:1.5}.ci-card .acts{margin:0 0 12px}
+.ci-line{margin:14px 0 0}.ci-line button{background:none;border:0;padding:0;font:inherit;color:var(--cy);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .status{color:var(--mute);font-size:15px}.status.warn{color:var(--warn)}
 .sheetbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 8px}.sheetbar .status{margin:0}
 
@@ -262,6 +266,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const KEY = 'gw:' + (C && C.id || 'none');
 /* mode 'learn' = learning a subject with no test: no priority tags, no instructor wording, no countdown. Default 'exam'. */
 const LEARN = !!(C && C.mode === 'learn');
+/* refresher: the student has studied this before. Adds a check-in card on the Plan page; topics they still know drop out of the plan. Off = the player is unchanged. */
+const REFRESH = !!(C && C.refresher);
 const store = {get(){try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}}, set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}}};
 let P = Object.assign({a:{}, lay:{}, done:{}}, store.get() || {});
 const save = () => store.set(P);
@@ -317,10 +323,52 @@ const parseDay = s => { const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); return m
 const dayKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const daysLeft = () => { const d=parseDay(C.testDate); return d ? Math.round((d-today0())/864e5) : null; };
 const fmtDay = d => d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+/* ---------- refresher check-in ---------- */
+const CIQ = REFRESH ? topics().flatMap(t => (t.questions||[]).filter(q => q.checkin).map(q => q.id)) : [];
+const ciState = () => P.ci || {i:0, res:{}};
+const ciW = () => (P.ci ||= {i:0, res:{}});
+const known = t => REFRESH && ciState().res[t.id] === true;
+const ciTopics = () => topics().filter(t => (t.questions||[]).some(q => q.checkin));
+let INCI = false;
+const ciEnded = S => S.done || S.i >= CIQ.length;
+function ciAnswered(id, ok){
+  if (!INCI || CIQ[ciState().i] !== id || ciState().ans === id) return;
+  const S = ciW(); S.ans = id; if (!ok) S.res[QT[id].id] = false;
+  save(); const dk = document.getElementById('ciDk'); if (dk) dk.hidden = true; const nx = document.getElementById('ciNext'); if (nx) { nx.hidden = false; nx.focus({preventScroll:true}); }
+}
+function ciAdvance(){
+  const S = ciW(); const cur = CIQ[S.i]; const t = cur && QT[cur];
+  if (t && S.res[t.id] !== false && CIQ.filter(id => QT[id] === t).pop() === cur) S.res[t.id] = true;
+  delete S.ans; S.i++; while (S.i < CIQ.length && S.res[QT[CIQ[S.i]].id] === false) S.i++;
+  if (S.i >= CIQ.length) S.done = true; save();
+}
+function ciFinish(){ const S = ciW(); S.done = true; S.skipped = !Object.keys(S.res).length; save(); }
+function ciCard(){
+  if (!REFRESH || !CIQ.length) return '';
+  const S = ciState(); const n = CIQ.length;
+  if (ciEnded(S)) { const T = ciTopics(); const k = T.filter(known).length;
+    return S.skipped ? `<p class="muted small ci-line">You skipped the check-in. <button data-act="ciretake">Take it now</button></p>`
+      : !k ? `<p class="muted small ci-line">Check-in: every topic could use a refresh, so ${C.testDate?'your plan covers them all':'go through them in order'}. <button data-act="ciretake">Retake</button></p>`
+      : `<p class="muted small ci-line">Check-in: you still know ${k} of ${T.length} topic${T.length===1?'':'s'}, ${C.testDate?`so ${k===1?'it is':'they are'} left out of your plan`:`marked “Still know it”`} and ${k===1?'comes':'come'} back in mixed practice. <button data-act="ciretake">Retake</button></p>`; }
+  const started = S.i > 0 || Object.keys(S.res).length;
+  return `<div class="today-card ci-card"><div class="tc-h"><span>${started?'Check-in paused':n>20?'Start with a check-in':'Start with a quick check-in'}</span><span class="muted">${started?`${Math.min(S.i+1,n)} of ${n}`:`about ${Math.max(2,Math.round(n*0.75))} min`}</span></div>
+  <p>${started?'Pick up where you left off.':`You’ve studied this before. Answer up to ${n} short questions from memory, and topics you still know ${C.testDate?'drop out of your plan':'get marked, so you can skip them'}. It saves as you go, so you can stop any time.`}</p>
+  <div class="acts"><a class="btn" href="#checkin">${started?'Continue check-in':'Start check-in'}</a><button class="btn ghost" data-act="ciskip">${started?'End check-in':(C.testDate?'Skip, plan everything':'Skip it')}</button></div></div>`;
+}
+function ciView(){
+  const S = ciState();
+  if (ciEnded(S)) { const T = ciTopics();
+    return `<h2>Check-in done</h2><p class="lede">${T.some(known)?`You still know ${T.filter(known).length} of ${T.length} topics. ${C.testDate?'Your plan now focuses on the rest.':'Start with the ones that need a refresh.'}`:'Every topic could use a refresh, so start from the top. It comes back faster the second time.'}</p><div class="panel">${T.map(t=>`<a class="row" href="#learn-${esc(t.id)}"><div class="rt">${esc(t.title)}</div><div class="rm">${known(t)?'<span class="tag known">Still know it</span>':'<span class="muted">Needs a refresh</span>'}</div></a>`).join('')}</div><div class="acts" style="margin-top:22px"><a class="btn" href="#plan">See your plan</a></div>`; }
+  const id = CIQ[S.i]; const q = ALLQ[id];
+  return `<h2>Check-in</h2><p class="lede">Just what you remember: no hints, no solutions first. If something’s gone, say so and move on.</p>
+  <div class="bar"><span>Question ${S.i+1} of ${CIQ.length}</span></div>
+  ${qHTML(q,{big:true, ctx:true, ci:true})}
+  <div class="acts" style="justify-content:space-between"><a class="btn link" href="#plan" style="padding-left:0">Finish later</a><span><button class="btn ghost" data-act="cidk" id="ciDk"${S.ans===id?' hidden':''}>I don’t remember</button><button class="btn" data-act="cinext" id="ciNext"${S.ans===id?'':' hidden'}>${S.i < CIQ.length-1 ? 'Next' : 'Finish'}</button></span></div>`;
+}
 function record(id, ok){
   const s = P.a[id] || {right:0, wrong:0, last:false};
   ok ? s.right++ : s.wrong++; s.last = ok; if (ok && !SHOWN[id]) s.clean = (s.clean||0)+1; if (!ok) s.clean = 0;
-  s.t = Date.now(); P.a[id] = s; save(); paintChrome();
+  s.t = Date.now(); P.a[id] = s; save(); paintChrome(); if (INCI) ciAnswered(id, ok);
 }
 function seeded(id){ let h=0; for (const c of id) h=(h*31+c.charCodeAt(0))|0; return () => { h=(h*16807+11)%2147483647; return Math.abs(h)/2147483647; }; }
 function shuffle(arr, id){ const r=seeded(id), a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
@@ -340,7 +388,11 @@ const norm = s => String(s||'').toLowerCase().replace(/\s+/g,' ').replace(/[.。
 const VAR = {}; const ORD = {}; const FLIP = {}; const HINT = {};
 const live = q => { const i = VAR[q.id]||0; return i && q.variants && q.variants[i-1] ? Object.assign({}, q, q.variants[i-1]) : q; };
 const CHECK = {key:'From your instructor’s key', self:'You mark this one'};
+let RCI = false;
 function qHTML(q0, opt={}){
+  RCI = !!opt.ci; try { return qHTML_(q0, opt); } finally { RCI = false; }
+}
+function qHTML_(q0, opt={}){
   const q = live(q0); const id = esc(q.id); const t = QT[q.id];
   const tags = [CHECK[q.check], isWeak(q.id) ? '<span class="miss">missed before</span>' : ''].filter(Boolean);
   const head = `<div class="qh"><span>${esc(opt.label ?? t?.title ?? '')}</span><span>${tags.map(x=>x.startsWith('<')?x:esc(x)).join(' · ')}</span></div>`;
@@ -365,9 +417,10 @@ function qHTML(q0, opt={}){
     default: body = `<p class="muted">This question type (${esc(q.type)}) isn’t supported by this player.</p>`;
   }
   const hints = (q.hints||[]).slice(0, HINT[q.id]||0).map((h,i)=>`<div class="hint"><b>Hint ${i+1}</b>${inl(h)}</div>`).join('');
-  return `<div class="q${opt.big?' big':''}" id="q-${id}" data-big="${opt.big?1:''}" data-ctx="${opt.ctx?1:''}" data-label="${esc(opt.label??'')}">${head}${setup}<div class="qp prose">${md(q.type==='card'?'':q.prompt)}</div>${body}<div id="hn-${id}">${hints}</div><div id="fb-${id}"></div></div>`;
+  return `<div class="q${opt.big?' big':''}" id="q-${id}" data-big="${opt.big?1:''}" data-ctx="${opt.ctx?1:''}" data-label="${esc(opt.label??'')}"${opt.ci?' data-ci="1"':''}>${head}${setup}<div class="qp prose">${md(q.type==='card'?'':q.prompt)}</div>${body}<div id="hn-${id}">${hints}</div><div id="fb-${id}"></div></div>`;
 }
 function acts(q, label='Check'){
+  if (RCI) return label ? `<div class="acts"><button class="btn" data-act="check" data-q="${esc(q.id)}">${label}</button></div>` : '';
   const h = (q.hints||[]).length > (HINT[q.id]||0);
   const parts = [label?`<button class="btn" data-act="check" data-q="${esc(q.id)}">${label}</button>`:'',
     h?`<button class="btn link" data-act="hint" data-q="${esc(q.id)}">Hint</button>`:'',
@@ -375,7 +428,7 @@ function acts(q, label='Check'){
     q.variants&&q.variants.length?`<button class="btn link" data-act="variant" data-q="${esc(q.id)}">New numbers</button>`:''].filter(Boolean);
   return parts.length ? `<div class="acts">${parts.join('')}</div>` : '';
 }
-function rerender(q){ const el=document.getElementById('q-'+q.id); if(!el) return; el.outerHTML=qHTML(q,{big:!!el.dataset.big, ctx:!!el.dataset.ctx, label:el.dataset.label||undefined}); }
+function rerender(q){ const el=document.getElementById('q-'+q.id); if(!el) return; el.outerHTML=qHTML(q,{big:!!el.dataset.big, ctx:!!el.dataset.ctx, ci:!!el.dataset.ci, label:el.dataset.label||undefined}); }
 
 /* ---------- grading ---------- */
 const val = id => (document.getElementById(id)||{}).value || '';
@@ -476,7 +529,7 @@ const SIZES=Array.from({length:33},(_,i)=>14-i*0.25);
 const sheetLimit = () => (P.pages===1||P.pages===2) ? P.pages : (C.sheetPages===2 ? 2 : 1);
 const sheetFor = n => (C.sheet||[]).map(s => ({title:s.title, body: n===1 && s.short ? s.short : s.body}));
 async function loadPDF(){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); }
-const HELV = (() => { const ch = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•˜™š›œžŸ"; const n = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 549, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 549, 611, 556, 556, 556, 556, 500, 556, 500, 556, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 611, 222, 222, 333, 333, 350, 333, 1000, 500, 333, 944, 500, 667], b = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 549, 333, 333, 333, 556, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 549, 611, 611, 611, 611, 611, 556, 611, 556, 556, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 611, 278, 278, 500, 500, 350, 333, 1000, 556, 333, 944, 500, 667]; const N={}, B={}; [...ch].forEach((c,i)=>{ N[c]=n[i]; B[c]=b[i]; }); return {normal:N, bold:B}; })();
+const HELV = (() => { const ch = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•˜™š›œžŸ"; const n = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500, 556, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 611, 222, 222, 333, 333, 350, 333, 1000, 500, 333, 944, 500, 667], b = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556, 556, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 611, 278, 278, 500, 500, 350, 333, 1000, 556, 333, 944, 500, 667]; const N={}, B={}; [...ch].forEach((c,i)=>{ N[c]=n[i]; B[c]=b[i]; }); return {normal:N, bold:B}; })();
 /* Latin text is measured with real Helvetica widths and no kerning, exactly as it is drawn; jsPDF's own getTextWidth rounds widths and kerns, which pushed symbols out of place. */
 const latinW = (doc, s, face, st) => { const fs = doc.getFontSize() / doc.internal.scaleFactor / 1000; if (face==='courier') return [...s].length*600*fs; const T = HELV[st==='bold'?'bold':'normal']; let u=0; for (const c of s) u += T[c] ?? 556; return u*fs; };
 function drawSheet(secs, pt){
@@ -661,20 +714,20 @@ function paintChrome(){
   $('#rail').innerHTML=`<div><h1>${esc(C.title)}</h1>${C.goal?`<p class="goal">${esc(C.goal)}</p>`:''}</div>${countHTML()}${navHTML(CUR)}<div><div class="meter" role="img" aria-label="${pct}% solid"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:13px;margin:8px 0 0">${pct}% solid: right without peeking at the solution</p></div><div class="railfoot">Progress is saved in this browser only. <button data-act="about">About &amp; settings</button></div><div class="brand"><svg aria-hidden="true"><use href="#tb-logo"/></svg><span>Made with Tutorbench</span></div>`;
   $('#top').innerHTML=`<div class="tt"><div class="tl"><svg aria-hidden="true" focusable="false"><use href="#tb-logo"/></svg><b>${esc(C.title)}</b></div><div style="display:flex;align-items:center;gap:10px"><span>${d!==null&&d>=0?(d?d+' day'+(d===1?'':'s')+' left':(LEARN?'Due today':'Test today'))+' · ':''}${pct}% solid</span><button class="ibtn" data-act="about" aria-label="About and settings">i</button></div></div>${navHTML(CUR)}`;
 }
-const byNeed = (a,b) => LEARN ? 0 : (PRANK[a.priority]??1)-(PRANK[b.priority]??1) || mastery(a)-mastery(b);
+const byNeed = (a,b) => (known(a)-known(b)) || (LEARN ? 0 : (PRANK[a.priority]??1)-(PRANK[b.priority]??1) || mastery(a)-mastery(b));
 function schedule(){
   const end=parseDay(C.testDate); if(!end) return null;
   const busy=new Set(C.busyDays||[]); const days=[];
   for(let d=today0(); d<end; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)) if(!busy.has(dayKey(d))) days.push(new Date(d));
   if(!days.length) return [];
-  const order=topics().filter(t=>LEARN||t.priority!=='nice'||mastery(t)<1).slice().sort(byNeed);
+  const order=topics().filter(t=>(LEARN||t.priority!=='nice'||mastery(t)<1)&&!known(t)).slice().sort(byNeed);
   const study = days.length>1 ? days.slice(0,-1) : days; const plan=study.map(d=>({d,items:[]}));
   const span = order.length>=study.length ? study.length : Math.max(1, Math.min(study.length, Math.ceil(study.length*0.8)));
   order.forEach((t,i)=>plan[Math.floor(i*span/order.length)].items.push(t));
   if(days.length>1) plan.push({d:days[days.length-1],final:true,items:[]});
   return plan;
 }
-const topicRow = t => `<a class="row" href="#learn-${esc(t.id)}"><div><div class="rt">${esc(t.title)} ${tagH(t)}</div>${t.summary?`<div class="rs">${esc(t.summary)}</div>`:''}</div><div class="rm"><div class="meter"><i style="width:${Math.round(mastery(t)*100)}%"></i></div>${Math.round(mastery(t)*100)}%</div></a>`;
+const topicRow = t => `<a class="row" href="#learn-${esc(t.id)}"><div><div class="rt">${esc(t.title)} ${tagH(t)}${known(t)?' <span class="tag known">Still know it</span>':''}</div>${t.summary?`<div class="rs">${esc(t.summary)}</div>`:''}</div><div class="rm"><div class="meter"><i style="width:${Math.round(mastery(t)*100)}%"></i></div>${Math.round(mastery(t)*100)}%</div></a>`;
 const topicList = () => grouped(topics()).map(g=>`${g.k?`<div class="gh">${esc(g.k)}</div>`:''}<div class="panel">${g.items.map(topicRow).join('')}</div>`).join('');
 const dayName = d => d.toLocaleDateString(undefined,{weekday:'short'});
 const dayDate = d => d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
@@ -710,22 +763,23 @@ function planHTML(plan){
 }
 function planView(){
   const plan=schedule(); const tk=dayKey(today0());
-  const next = topics().slice().sort(byNeed).find(t=>mastery(t)<1);
+  const next = topics().slice().sort(byNeed).find(t=>mastery(t)<1&&!known(t));
+  const card = ciCard(); const pending = card.startsWith('<div');
   return `<h2>${esc(C.title)}</h2><p class="lede">${esc(C.summary||C.goal||'')}</p>
   ${(C.flags||[]).map(f=>`<div class="flag"><b>${LEARN?'Worth knowing.':'Check with your instructor.'}</b> ${inl(f)}</div>`).join('')}
-  <div class="acts" style="margin:22px 0 0">${next?`<a class="btn" href="#learn-${esc(next.id)}">Continue: ${esc(next.title)}</a>`:''}<a class="btn ghost" href="#practice">Mixed practice</a>${weakIds().length?`<a class="btn ghost" href="#final">Fix ${weakIds().length} miss${weakIds().length>1?'es':''}</a>`:''}</div>
+  ${pending?`<div style="margin:22px 0 0">${card}</div>`:''}${pending?'':`<div class="acts" style="margin:22px 0 0">${next?`<a class="btn" href="#learn-${esc(next.id)}">Continue: ${esc(next.title)}</a>`:''}<a class="btn ghost" href="#practice">Mixed practice</a>${weakIds().length?`<a class="btn ghost" href="#final">Fix ${weakIds().length} miss${weakIds().length>1?'es':''}</a>`:''}</div>${card}`}
   ${planHTML(plan)}
   <div class="sec"><h3>Topics</h3>${topicList()}</div>
   ${C.sources&&C.sources.length?`<div class="sec"><h3>Built from</h3><div class="panel">${C.sources.map(s=>`<div class="row"><div><div class="rt">${esc(s.name)}</div>${s.note?`<div class="rs">${esc(s.note)}</div>`:''}</div><div></div></div>`).join('')}</div></div>`:''}
   ${!LEARN&&C.format&&C.format.length?`<p class="note">Practice matches how you’ll be tested: ${C.format.map(esc).join(', ')}.</p>`:''}`;
 }
 const LAYERS=[['bridge','Bridge'],['rule','Rule'],['example','Example'],['practice','Practice']];
-function learnIndex(){ return `<h2>Learn</h2><p class="lede">Each topic goes Bridge, Rule, Example, then Practice. ${LEARN?'Go in order: each topic builds on the one before.':'Start with what’s certain to be tested.'}</p>${topicList()}`; }
+function learnIndex(){ return `<h2>Learn</h2><p class="lede">${REFRESH?'You’ve studied this before, so each topic opens on the Rule. The Bridge is one tap away if you want it.':`Each topic goes Bridge, Rule, Example, then Practice. ${LEARN?'Go in order: each topic builds on the one before.':'Start with what’s certain to be tested.'}`}</p>${topicList()}`; }
 function topicView(t){
   const L=LAYERS.filter(([k])=>k==='practice'?(t.questions||[]).length:t[k]); if(!L.length) return learnIndex();
-  const li=Math.min(P.lay[t.id]||0, L.length-1); const [k]=L[li]; const all=topics(); const nx=all[all.indexOf(t)+1];
+  const li=Math.min(P.lay[t.id] ?? (REFRESH ? Math.max(0, L.findIndex(([k])=>k==='rule')) : 0), L.length-1); const [k]=L[li]; const all=topics(); const nx=all[all.indexOf(t)+1];
   const content = k==='practice' ? (t.brief?`<div class="brief prose">${md(t.brief)}</div>`:'')+(t.questions||[]).map(q=>qHTML(q,{label:'Practice'})).join('') : `<div class="prose">${md(t[k])}</div>${k==='rule'&&t.traps&&t.traps.length?`<div class="sec"><h3>${LEARN?'Common mistakes':'Traps'}</h3><div class="prose"><ul>${t.traps.map(x=>`<li>${inl(x)}</li>`).join('')}</ul></div></div>`:''}`;
-  return `<p class="muted" style="margin:0 0 10px"><a href="#learn" style="text-decoration:none">${esc(t.group||'Learn')}</a>${tagH(t)?' · '+tagH(t):''}</p><h2>${esc(t.title)}</h2>${t.summary?`<p class="lede">${esc(t.summary)}</p>`:''}
+  return `<p class="muted" style="margin:0 0 10px"><a href="#learn" style="text-decoration:none">${esc(t.group||'Learn')}</a>${tagH(t)?' · '+tagH(t):''}</p><h2>${esc(t.title)}</h2>${t.summary?`<p class="lede">${esc(t.summary)}</p>`:''}${known(t)?'<p class="muted" style="margin:-6px 0 18px">Your check-in says you still know this. A quick look at the Rule and a question or two is enough.</p>':''}
   ${L.length>1?`<div class="seg" role="group" aria-label="Layers">${L.map(([kk,ll],i)=>`<button aria-pressed="${i===li}" data-act="layer" data-t="${esc(t.id)}" data-i="${i}">${ll}</button>`).join('')}</div>`:''}
   ${content}
   <div class="layernav">${li>0?`<button class="btn ghost" data-act="layer" data-t="${esc(t.id)}" data-i="${li-1}">Back to ${L[li-1][1]}</button>`:'<span></span>'}${li<L.length-1?`<button class="btn" data-act="layer" data-t="${esc(t.id)}" data-i="${li+1}">Next: ${L[li+1][1]}</button>`:nx?`<a class="btn" href="#learn-${esc(nx.id)}">Next topic: ${esc(nx.title)}</a>`:`<a class="btn" href="#final">Go to weak-spots round</a>`}</div>`;
@@ -770,7 +824,8 @@ function emptyView(){ return `<svg width="56" height="56" aria-hidden="true" sty
 function route(){
   if(!C||!C.topics){ $('#rail').innerHTML=''; $('#top').innerHTML=''; $('#main').innerHTML=emptyView(); document.title='Tutorbench'; return; }
   const h=(location.hash||'#plan').slice(1);
-  let html; if(h.startsWith('learn-')){ const t=topics().find(x=>x.id===h.slice(6)); CUR='learn'; html=t?topicView(t):learnIndex(); }
+  INCI=false; let html; if(h==='checkin'&&REFRESH&&CIQ.length){ CUR='plan'; INCI=true; html=ciView(); }
+  else if(h.startsWith('learn-')){ const t=topics().find(x=>x.id===h.slice(6)); CUR='learn'; html=t?topicView(t):learnIndex(); }
   else { CUR=NAV.some(n=>n[0]===h)?h:'plan'; html={plan:planView,learn:learnIndex,practice:practiceView,final:finalView,sheet:sheetView}[CUR](); }
   for (const k in SHOWN) delete SHOWN[k];
   $('#main').innerHTML=html; paintChrome();
@@ -800,13 +855,17 @@ document.addEventListener('click',e=>{
   else if(a==='closedlg'){ $('#dlg').innerHTML=''; }
   else if(a==='about'){ $('#dlg').innerHTML=aboutHTML(); const x=document.querySelector('.ab-x'); if(x) x.focus(); }
   else if(a==='pexport'){ exportProgress(); }
+  else if(a==='cidk'){ const id=CIQ[ciState().i]; if(id){ ciW().res[QT[id].id]=false; ciAdvance(); } refresh(false); scrollTo(0,0); }
+  else if(a==='cinext'){ ciAdvance(); refresh(false); scrollTo(0,0); }
+  else if(a==='ciskip'){ ciFinish(); refresh(); }
+  else if(a==='ciretake'){ P.ci={i:0,res:{}}; save(); location.hash='#checkin'; }
   else if(a==='pimport'){ $('#pimp').click(); }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='pimp'){ importProgress(e.target.files&&e.target.files[0]); e.target.value=''; return; } if(e.target.id==='pf'){ PQ.filter=e.target.value; buildQueue(); refresh(false); } });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#dlg').innerHTML){ $('#dlg').innerHTML=''; return; }
   if(e.key==='Tab'&&e.target.matches('textarea.code')){ e.preventDefault(); const t=e.target,s=t.selectionStart; t.setRangeText('    ',s,t.selectionEnd,'end'); return; }
-  if(CUR!=='practice'||e.target.tagName==='TEXTAREA') return;
+  if((CUR!=='practice'&&!INCI)||e.target.tagName==='TEXTAREA') return;
   if(e.key==='Enter'&&e.target.matches('input,select')){ const c=document.querySelector('.q.big [data-act="check"]'); if(c){ e.preventDefault(); c.click(); } }
   if(e.key==='ArrowRight'&&!e.target.matches('input,select,textarea')){ document.querySelector('[data-act="pnav"][data-d="1"]')?.click(); }
 });

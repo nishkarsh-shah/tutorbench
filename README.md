@@ -25,6 +25,7 @@ Type `/tutor` in Claude, hand over whatever you have (review sheet, slides, a Ca
 - **layered lessons** per topic: Bridge → Rule → Example → Practice
 - **graded practice** in the test's own format, with hints and "new numbers"
 - a **Weak spots** round built from your own mistakes
+- a **quick check-in** if you've studied it before, so the plan skips what you still know
 - a **cheat sheet** you can download as a real A4 PDF, in one page or two
 - an **About & settings** panel: download or restore your progress, plus honest notes on how to use it
 
@@ -91,6 +92,7 @@ Typing `/tutor` on its own works: Claude asks for the rest. The more you say up 
 | The date | Builds the day-by-day plan |
 | The format: multiple choice, free response, tables, code | Practice mirrors the real test |
 | What you find hard | Those topics get extra questions |
+| Whether you've studied it before | Turns on the refresher check-in |
 | Time per day and busy days | The plan skips them |
 | Your real materials: review sheet, slides, old quizzes | Questions come from your course, not generic ones |
 
@@ -119,6 +121,8 @@ Claude writes the **content**. A fixed, tested **player** handles the plan, grad
 | Plan | Countdown, skips busy days, saves a weak-spots round | Order of topics, continue button |
 | Last two tabs | Weak spots, Cheat sheet | Review, Quick reference |
 | Wording | "Check with your instructor" flags | "Worth knowing" notes |
+
+**Refresher switch.** If you say you've studied the subject before (a re-sit, "I'm rusty", "took it last year"), either mode gets a short check-in on the Plan page. You answer a few questions per topic from memory. Topics you still know are marked and left out of your plan, and lessons open on the Rule instead of the Bridge. Skip the check-in and nothing changes. Leave the switch off and you never see it.
 
 ### Screens
 
@@ -162,20 +166,23 @@ tutor/
 - computed question types not marked as computed or keyed
 - duplicate ids
 - a cheat sheet that can't fit its page at a readable size
+- a refresher course without check-in questions in every lesson topic
+
+It also warns about cheat-sheet characters the PDF can't print.
 
 </details>
 
 <details>
 <summary><b>How the PDF fit is verified</b></summary>
 
-The page counts from `sheetfit.py` were compared with the browser's jsPDF output at all 33 text sizes on a symbol-heavy test sheet, and matched. Symbols come from an embedded subset of DejaVu Sans, so θ, ∞, ∫, ≤ and x⁴ print as themselves.
+Text is measured with the standard Helvetica widths and no kerning, the same way it is drawn, so `sheetfit.py` and the player agree exactly. Their page counts were compared at all 33 text sizes, for one page and two, on a long symbol-heavy test sheet, and matched. Symbols come from an embedded subset of DejaVu Sans, so θ, ∞, ∫, ≤, f′ and x⁴ print as themselves, in the right place.
 
 </details>
 
 ## Limitations
 
 - **Needs the right Claude setup.** You need a Claude plan with skills and artifacts. Reading Canvas or a textbook site also needs the Claude in Chrome extension; without it, attach your files or paste the text.
-- **Progress stays in one browser.** It is saved locally, so it won't follow you to another device.
+- **Progress stays in one browser.** It is saved locally. To move it to another device, download it from About & settings and restore it there.
 - **Teaching quality varies.** Claude writes the lessons, so they depend on the model and on how complete your materials are. The build checks cover answers and layout, not how well something is explained.
 - **Not for live graded work.** It won't solve open assignments or copy textbook passages.
 
