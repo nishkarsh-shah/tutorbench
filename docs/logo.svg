@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs>
+<linearGradient id="benchf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient>
+<linearGradient id="benchs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#22d2b4"/></linearGradient>
+<linearGradient id="benchr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fb8"/><stop offset="1" stop-color="#ff5c96"/></linearGradient>
+<radialGradient id="benchb" cx=".15" cy=".05" r=".9"><stop offset="0" stop-color="#3a8cff" stop-opacity=".6"/><stop offset="1" stop-color="#3a8cff" stop-opacity="0"/></radialGradient>
+<radialGradient id="bencht" cx=".95" cy=".95" r=".8"><stop offset="0" stop-color="#22d2b4" stop-opacity=".35"/><stop offset="1" stop-color="#22d2b4" stop-opacity="0"/></radialGradient>
+<clipPath id="benchc"><rect x="1" y="1" width="158" height="158" rx="44"/></clipPath>
+</defs>
+<rect width="160" height="160" rx="45" fill="#07080c"/>
+<g clip-path="url(#benchc)"><rect width="160" height="160" fill="url(#benchb)"/><rect width="160" height="160" fill="url(#bencht)"/><rect width="160" height="160" fill="url(#benchf)"/></g>
+<rect x=".75" y=".75" width="158.5" height="158.5" rx="44.5" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.5"/>
+<path d="M38 1.8h84" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/><rect x="32" y="84" width="96" height="18" rx="9" fill="url(#benchs)"/>
+<rect x="44" y="102" width="15" height="34" rx="7.5" fill="#fff" fill-opacity=".9"/>
+<rect x="101" y="102" width="15" height="34" rx="7.5" fill="#fff" fill-opacity=".9"/>
+<path d="M80 30L85.5 45L100.5 50.5L85.5 56L80 71L74.5 56L59.5 50.5L74.5 45Z" fill="url(#benchr)"/></svg>
