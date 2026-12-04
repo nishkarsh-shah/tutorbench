@@ -92,7 +92,7 @@ Every question has `id`, `type`, `prompt` (not `card`), and `check`, which says 
 
 Only `key` and `self` show a label, so questions don't all repeat the same badge.
 
-Optional on any question: `hints`, a list of short nudges revealed one at a time (never the answer), and `"trap": true` to put it in the final run's trap drill.
+Optional on any question: `hints`, a list of short nudges revealed one at a time (never the answer), and `"trap": true` to put it in the Weak spots trap drill.
 
 Every question except `mcq`, `written` and `card` needs a `solution` (worked steps).
 

@@ -17,7 +17,7 @@ Never stall and never fail silently. Say what's missing in one line, say what yo
 | No Python | Follow "Building without Python" at the end of this file. Check every number twice by hand and say that nothing was computed by script. |
 | No publishing tool or can't write files | Give them the course JSON and the build steps, or paste the content and say plainly that no page could be made. |
 | The artifact can't save downloads | The PDF button explains this. Tell them to open the tutor in a browser to download. |
-| The job is too long for one go | Save the course file and the script that writes it first, so `tb add` can continue from them. Say what's left. |
+| The job is too long for one go | Save the course file and the script that writes it first, so `tutor add` can continue from them. Say what's left. |
 | Open graded work (a quiz or homework still due) | Don't solve or copy it. Teach the same skill with different numbers. |
 
 

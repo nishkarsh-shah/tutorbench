@@ -409,7 +409,7 @@ function grade(q0){
 function selfgrade(q){
   const n=(q.rubric||[]).length; const hit=[...Array(n).keys()].filter(i=>document.getElementById(`rb-${q.id}-${i}`)?.checked).length;
   const ok = n ? hit/n >= (q.pass ?? 0.67) : true; record(q.id, ok);
-  document.getElementById('fb-'+q.id).insertAdjacentHTML('beforeend',`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'Counted as right':'Counted as a miss'}</b>${n?`You covered ${hit} of ${n} points.`:''} ${ok?'':'It will come back in your final run.'}</div>`);
+  document.getElementById('fb-'+q.id).insertAdjacentHTML('beforeend',`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'Counted as right':'Counted as a miss'}</b>${n?`You covered ${hit} of ${n} points.`:''} ${ok?'':'It will come back in Weak spots.'}</div>`);
 }
 const LOADED = {};
 const loadScript = src => LOADED[src] ||= new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>{ delete LOADED[src]; s.remove(); rej(new Error('Could not load a library. Are you offline?')); }; document.head.appendChild(s); });
@@ -568,7 +568,7 @@ async function downloadSheet(btn){
 }
 
 /* ---------- views ---------- */
-const NAV=[['plan','Plan'],['learn','Learn'],['practice','Practice'],['final',LEARN?'Review':'Final run'],['sheet',LEARN?'Quick reference':'Cheat sheet']];
+const NAV=[['plan','Plan'],['learn','Learn'],['practice','Practice'],['final',LEARN?'Review':'Weak spots'],['sheet',LEARN?'Quick reference':'Cheat sheet']];
 function weakIds(){ return Object.keys(ALLQ).filter(isWeak); }
 function navHTML(cur){ const w=weakIds().length; return `<nav class="nav" aria-label="Sections">${NAV.map(([k,l])=>`<a href="#${k}" ${cur===k?'aria-current="page"':''}>${l}${k==='final'&&w?`<small>${w}</small>`:''}</a>`).join('')}</nav>`; }
 function countHTML(){ const d=daysLeft(); if(d===null) return ''; return d>0?`<div class="count"><b>${d}</b><span>day${d===1?'':'s'} ${LEARN?'to go':'to the test'}</span></div>`:d===0?`<div class="count"><b>Today</b><span>${LEARN?'is the day':'is the test'}</span></div>`:`<div class="count"><span>${LEARN?'The date has passed':'The test date has passed'}</span></div>`; }
@@ -599,7 +599,7 @@ const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 const monday = d => addDays(d, -((d.getDay()+6)%7));
 function dayBody(p){
   if (p.busy) return '<span class="muted">Busy, nothing planned</span>';
-  if (p.final) return LEARN ? '<a href="#final">Review</a> <span class="muted">· your misses, common mistakes, then the quick reference</span>' : '<a href="#final">Final run</a> <span class="muted">· your misses, the traps, then the cheat sheet</span>';
+  if (p.final) return LEARN ? '<a href="#final">Review</a> <span class="muted">· your misses, common mistakes, then the quick reference</span>' : '<a href="#final">Weak spots</a> <span class="muted">· your misses, the traps, then the cheat sheet</span>';
   if (p.items.length) return p.items.slice(0,4).map(t=>`<a href="#learn-${esc(t.id)}">${esc(t.title)}</a>`).join('<span class="sep"> · </span>')+(p.items.length>4?` <span class="muted">+ ${p.items.length-4} more</span>`:'');
   return '<a href="#practice">Mixed practice</a> <span class="muted">· and fix any misses</span>';
 }
@@ -645,7 +645,7 @@ function topicView(t){
   return `<p class="muted" style="margin:0 0 10px"><a href="#learn" style="text-decoration:none">${esc(t.group||'Learn')}</a>${tagH(t)?' · '+tagH(t):''}</p><h2>${esc(t.title)}</h2>${t.summary?`<p class="lede">${esc(t.summary)}</p>`:''}
   ${L.length>1?`<div class="seg" role="group" aria-label="Layers">${L.map(([kk,ll],i)=>`<button aria-pressed="${i===li}" data-act="layer" data-t="${esc(t.id)}" data-i="${i}">${ll}</button>`).join('')}</div>`:''}
   ${content}
-  <div class="layernav">${li>0?`<button class="btn ghost" data-act="layer" data-t="${esc(t.id)}" data-i="${li-1}">Back to ${L[li-1][1]}</button>`:'<span></span>'}${li<L.length-1?`<button class="btn" data-act="layer" data-t="${esc(t.id)}" data-i="${li+1}">Next: ${L[li+1][1]}</button>`:nx?`<a class="btn" href="#learn-${esc(nx.id)}">Next topic: ${esc(nx.title)}</a>`:`<a class="btn" href="#final">Go to final run</a>`}</div>`;
+  <div class="layernav">${li>0?`<button class="btn ghost" data-act="layer" data-t="${esc(t.id)}" data-i="${li-1}">Back to ${L[li-1][1]}</button>`:'<span></span>'}${li<L.length-1?`<button class="btn" data-act="layer" data-t="${esc(t.id)}" data-i="${li+1}">Next: ${L[li+1][1]}</button>`:nx?`<a class="btn" href="#learn-${esc(nx.id)}">Next topic: ${esc(nx.title)}</a>`:`<a class="btn" href="#final">Go to weak-spots round</a>`}</div>`;
 }
 let PQ={filter:'all', i:0, list:[]};
 function buildQueue(){
@@ -661,12 +661,12 @@ function practiceView(){
   const groups=grouped(topics());
   return `<h2>Practice</h2><p class="lede">One question at a time, mixed across topics, ${LEARN?'to keep it fresh.':'in the formats you’ll see on the test.'}</p>
   <div class="bar"><label>Show <select class="f" id="pf">${opt('all','All topics')}${opt('new','Not tried yet')}${opt('weak','My misses')}${groups.map(g=>g.k?`<optgroup label="${esc(g.k)}">${opt('g:'+g.k,'All of '+g.k)}${g.items.map(t=>opt(t.id,t.title)).join('')}</optgroup>`:g.items.map(t=>opt(t.id,t.title)).join('')).join('')}</select></label><span>${PQ.list.length?`${PQ.i+1} of ${PQ.list.length}`:''}</span></div>
-  ${id?qHTML(ALLQ[id],{big:true,ctx:true})+`<div class="acts" style="justify-content:space-between"><button class="btn ghost" data-act="pnav" data-d="-1"${PQ.i?'':' disabled'}>Previous</button><span class="kbd">Enter checks · → next</span><button class="btn" data-act="pnav" data-d="1">${PQ.i<PQ.list.length-1?'Next question':'Start over, reshuffled'}</button></div>`:`<div class="empty">${PQ.filter==='weak'?'No misses right now. Try mixed practice or the final run.':'Nothing here yet.'}</div>`}`;
+  ${id?qHTML(ALLQ[id],{big:true,ctx:true})+`<div class="acts" style="justify-content:space-between"><button class="btn ghost" data-act="pnav" data-d="-1"${PQ.i?'':' disabled'}>Previous</button><span class="kbd">Enter checks · → next</span><button class="btn" data-act="pnav" data-d="1">${PQ.i<PQ.list.length-1?'Next question':'Start over, reshuffled'}</button></div>`:`<div class="empty">${PQ.filter==='weak'?'No misses right now. Try mixed practice or the Weak spots tab.':'Nothing here yet.'}</div>`}`;
 }
 function finalView(){
   const weak=weakIds(); const trapQs=Object.values(ALLQ).filter(q=>q.trap&&!weak.includes(q.id));
   const lowT=topics().filter(t=>mastery(t)<0.6&&(LEARN||t.priority!=='nice')&&(t.questions||[]).some(q=>qState(q.id)));
-  return `<h2>${LEARN?'Review':'Final run'}</h2><p class="lede">${LEARN?'Built from what you missed. Redo those, then the common mistakes, then skim the quick reference.':'Built from what you missed. Fix those first, then drill the traps, then read the cheat sheet once, calmly.'}</p>
+  return `<h2>${LEARN?'Review':'Weak spots'}</h2><p class="lede">${LEARN?'Built from what you missed. Redo those, then the common mistakes, then skim the quick reference.':'Built from what you missed. Fix those first, then drill the traps, then read the cheat sheet once, calmly.'}</p>
   <div class="sec" style="margin-top:0"><h3>1. Your misses${weak.length?` (${weak.length})`:''}</h3>${weak.length?weak.map(id=>qHTML(ALLQ[id],{label:QT[id].title, ctx:true})).join(''):`<div class="empty">No misses yet. ${Object.keys(P.a).length?'Nice work.':'Do some practice first and this fills itself.'}</div>`}</div>
   ${lowT.length?`<div class="sec"><h3>Topics under 60%</h3><div class="panel">${lowT.map(t=>`<a class="row" href="#learn-${esc(t.id)}"><div class="rt">${esc(t.title)}</div><div class="rm">${Math.round(mastery(t)*100)}%</div></a>`).join('')}</div></div>`:''}
   <div class="sec"><h3>2. ${LEARN?'Common mistakes':'Trap drill'}${trapQs.length?` (${trapQs.length})`:''}</h3>${trapQs.length?trapQs.map(q=>qHTML(q,{label:(LEARN?'Common mistake · ':'Trap · ')+QT[q.id].title, ctx:true})).join(''):`<div class="empty">${LEARN?'No separate common-mistake questions in this course.':'No separate trap questions in this course.'}</div>`}</div>
@@ -705,7 +705,7 @@ document.addEventListener('click',e=>{
   else if(a==='variant'){ delete SHOWN[q.id]; VAR[q.id]=((VAR[q.id]||0)+1)%((q.variants||[]).length+1); rerender(q); }
   else if(a==='mv'){ const arr=ORD[q.id]; const p=+b.dataset.p, d=+b.dataset.d, n=p+d; if(n<0||n>=arr.length) return; [arr[p],arr[n]]=[arr[n],arr[p]]; rerender(q); document.querySelector(`#q-${CSS.escape(q.id)} [data-p="${n}"][data-d="${d}"]`)?.focus(); }
   else if(a==='flip'){ FLIP[q.id]=!FLIP[q.id]; rerender(q); }
-  else if(a==='knew'){ const ok=b.dataset.ok==='1'; record(q.id,ok); feedback(q,ok,ok?'':'It will come back in your final run.',false); }
+  else if(a==='knew'){ const ok=b.dataset.ok==='1'; record(q.id,ok); feedback(q,ok,ok?'':'It will come back in Weak spots.',false); }
   else if(a==='selfgrade') selfgrade(q);
   else if(a==='layer'){ P.lay[b.dataset.t]=+b.dataset.i; save(); refresh(false); $('#main').scrollIntoView({block:'start'}); }
   else if(a==='pnav'){ const d=+b.dataset.d; if(PQ.i+d>=PQ.list.length){ P.seed=(P.seed||0)+1; save(); buildQueue(); } else PQ.i=Math.max(0,PQ.i+d); refresh(false); }

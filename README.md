@@ -7,77 +7,103 @@
 ![Claude skill](https://img.shields.io/badge/Claude-skill-d97757)
 ![Python](https://img.shields.io/badge/python-3-3776ab)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2ea44f)
-![Status](https://img.shields.io/badge/status-college%20project-8957e5)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 <img src="docs/home-exam.png" alt="Tutorbench study plan" width="760">
 
-<sub>A tutor generated from a one-line prompt. Screenshots are from small test courses.</sub>
+<sub>Screenshots are from small test courses.</sub>
 
 </div>
 
 ## What it does
 
-Type `/tutorbench` in Claude, hand over whatever you have (review sheet, slides, a Canvas course, or just a course name), and get a private web page with:
+Type `/tutor` in Claude, hand over whatever you have (review sheet, slides, a Canvas course, or just a course name), and get a private web page with:
 
 - a **day-by-day study plan** that skips your busy days
 - **layered lessons** per topic: Bridge → Rule → Example → Practice
 - **graded practice** in the test's own format, with hints and "new numbers"
-- a **final run** built from your own mistakes
+- a **Weak spots** round built from your own mistakes
 - a **cheat sheet** you can download as a real A4 PDF, in one page or two
 
 It is a Claude skill: a folder of instructions, scripts and a fixed page template. No server, no accounts, no cost beyond your Claude plan.
 
+## The Bridge: built for people new to the subject
+
+Most study tools assume you already speak the subject's language. Tutorbench starts from yours. Every topic opens with a **Bridge**, a short paragraph that ties the new idea to something you already know, then moves through Rule, Example and Practice.
+
+| If you are... | A topic is introduced through... |
+|---|---|
+| An engineer taking accounting | Conservation and balance: money in, money out |
+| A cook taking statistics | Recipes and ratios |
+| A nursing student weak at chemistry | Plain everyday language, not jargon |
+
+You describe your background in your own words in the first popup. If there is no honest connection, the Bridge falls back to plain language instead of forcing an analogy.
+
 ## Get started in 3 steps
 
-<p align="center"><img src="docs/install-steps.png" alt="Install in three steps: download, add to Claude, type /tutorbench" width="100%"></p>
-
-No coding needed.
+<p align="center"><img src="docs/install-steps.png" alt="Install in three steps: download, add to Claude, type /tutor" width="520"></p>
 
 **1. Download the skill**
-[**⬇ tutorbench.zip**](https://github.com/nishkarsh-shah/tutorbench/raw/main/dist/tutorbench.zip) (about 200 KB). Don't unzip it.
+
+<a href="https://github.com/nishkarsh-shah/tutorbench/raw/main/dist/tutor.zip"><img src="docs/download.svg" alt="Download tutor.zip" width="100%"></a>
 
 **2. Add it to Claude**
 
-| You use | Do this |
-|---|---|
-| **Claude** (claude.ai or the desktop app) | Open **Settings → Capabilities → Skills**, click the upload button, choose the zip, and switch it on. |
-| **Claude Code** | Paste this into Claude Code and press Enter: <br>`Install the Tutorbench skill from github.com/nishkarsh-shah/tutorbench into ~/.claude/skills, then tell me when it's ready.` |
+- **Claude app** (claude.ai or desktop): open **Settings → Plugins**, upload `tutor.zip` as it is (don't unzip it), and make sure it's switched on.
+- **Claude Code**: paste this line. It installs once and stays installed for every future session.
+
+  ```text
+  /plugin install tutor --marketplace nishkarsh-shah/tutorbench
+  ```
 
 **3. Start a new chat and type**
 
 ```text
-/tutorbench
+/tutor
 ```
 
-That's it. Claude asks for your materials, then a few quick questions, and sends you a link to your tutor.
+Claude asks for your materials, then a few quick questions, and sends you a link to your tutor.
 
 <details>
 <summary><b>Something not working?</b></summary>
 
 | Problem | Fix |
 |---|---|
-| `/tutorbench` isn't recognised | Start a **new** chat. Skills load when a chat begins. |
+| `/tutor` isn't recognised | Start a **new** chat. Skills load when a chat begins. |
+| No upload option under Plugins | Make sure code execution and file creation is switched on in your settings. On Team and Enterprise plans an admin may need to allow skills first. |
 | Upload says the file is invalid | Upload the zip itself, not a folder or an unzipped copy. |
 | The page can't read my Canvas or textbook site | That needs the Claude in Chrome extension. Without it, attach your files or paste the text instead; both work. |
 | The PDF download does nothing | Open the tutor link in a normal browser tab and try again. |
-| I'd rather use the terminal | `git clone https://github.com/nishkarsh-shah/tutorbench /tmp/tb && cp -R /tmp/tb/tutorbench ~/.claude/skills/` |
+| The Claude Code plugin line fails | Use the zip instead: `unzip -o ~/Downloads/tutor.zip -d ~/.claude/skills` (Windows: `Expand-Archive "$HOME\Downloads\tutor.zip" "$HOME\.claude\skills" -Force`). |
 
 </details>
 
 ### Ways to start it
 
+Typing `/tutor` on its own works: Claude asks for the rest. The more you say up front, the better the tutor and the fewer questions you get. Cover these:
+
+| Tell it | Why it matters |
+|---|---|
+| The course and the test (or "no test") | Sets the mode and the countdown |
+| The date | Builds the day-by-day plan |
+| The format: multiple choice, free response, tables, code | Practice mirrors the real test |
+| What you find hard | Those topics get extra questions |
+| Time per day and busy days | The plan skips them |
+| Your real materials: review sheet, slides, old quizzes | Questions come from your course, not generic ones |
+
 ```text
-/tutorbench
-tb: calc 1 midterm next friday, chapters 2-4
-tb: I want to learn AI and data basics, no test
+tutor: Calc 1 midterm next Friday, chapters 2-4. Free response plus a few multiple choice. Weak on limits and implicit differentiation. 45 minutes a day, busy Wednesday. Review sheet and two old quizzes attached.
 ```
 
-Add `tb add: <new files or notes>` later to extend the same course, and `tb help` to see the list.
+```text
+tutor: Learn AI and data basics from scratch. No test. I know a little Python. About three weeks.
+```
+
+Later, `tutor add: <new files or notes>` extends the same course, and `tutor help` lists the options.
 
 ## How it works
 
-<p align="center"><img src="docs/how-it-works.png" alt="How Tutorbench works: materials, Claude reads, one popup, course written, checked, your tutor" width="100%"></p>
+<p align="center"><img src="docs/how-it-works.png" alt="How Tutorbench works: share materials, Claude reads them, one popup, course written, build.py checks it, your tutor is published" width="440"></p>
 
 Claude writes the **content**. A fixed, tested **player** handles the plan, grading, progress and PDF. That split keeps every course looking and behaving the same.
 
@@ -87,22 +113,15 @@ Claude writes the **content**. A fixed, tested **player** handles the plan, grad
 |---|---|---|
 | For | A test, certification or interview | Learning a subject, no test |
 | Topic tags | certain / likely / nice | none |
-| Plan | Countdown, skips busy days, saves a final run | Order of topics, continue button |
-| Last two tabs | Final run, Cheat sheet | Review, Quick reference |
+| Plan | Countdown, skips busy days, saves a weak-spots round | Order of topics, continue button |
+| Last two tabs | Weak spots, Cheat sheet | Review, Quick reference |
 | Wording | "Check with your instructor" flags | "Worth knowing" notes |
 
-<details>
-<summary><b>See more screens</b></summary>
+### Screens
 
-| Practice | Cheat sheet | Learn mode |
-|---|---|---|
-| <img src="docs/practice.png" width="300"> | <img src="docs/cheat-sheet.png" width="300"> | <img src="docs/home-learn.png" width="300"> |
+<img src="docs/gallery.png" alt="Learn, Practice and Cheat sheet tabs on a phone-sized screen" width="100%">
 
-**Downloaded PDF (A4, two columns, real symbols)**
-
-<img src="docs/pdf-page1.png" width="420">
-
-</details>
+<sub>The page works on phones too. The cheat sheet downloads as a real A4 PDF with proper symbols.</sub>
 
 ## Why not just prompt Claude?
 
@@ -116,7 +135,7 @@ Claude writes the **content**. A fixed, tested **player** handles the plan, grad
 ## What's inside
 
 ```text
-tutorbench/
+tutor/
 ├── SKILL.md                  # the instructions Claude follows
 ├── assets/player.html        # the fixed page template
 ├── scripts/
@@ -152,19 +171,11 @@ The page counts from `sheetfit.py` were compared with the browser's jsPDF output
 
 ## Limitations
 
-- Built and tested by one person on a handful of courses (calculus, intro psychology, a learn-mode data course). No real-student study yet.
-- Needs a Claude plan with skills and artifacts. Reading Canvas or textbook sites needs Claude in Chrome; without it, you attach files or paste text.
-- Progress is saved in the browser only.
-- It does not solve open graded work and does not copy textbook passages.
-- Claude writes the lesson text, so quality varies with the model; the checks cover answers and layout, not teaching quality.
-
-## Roadmap
-
-- [ ] Baseline test: skill vs plain prompt on the same materials
-- [ ] A trial with real students
-- [ ] Spaced review for learn mode
-- [ ] Shareable course export
+- **Needs the right Claude setup.** You need a Claude plan with skills and artifacts. Reading Canvas or a textbook site also needs the Claude in Chrome extension; without it, attach your files or paste the text.
+- **Progress stays in one browser.** It is saved locally, so it won't follow you to another device.
+- **Teaching quality varies.** Claude writes the lessons, so they depend on the model and on how complete your materials are. The build checks cover answers and layout, not how well something is explained.
+- **Not for live graded work.** It won't solve open assignments or copy textbook passages.
 
 ## Licence
 
-MIT. The bundled symbol font is a subset of DejaVu Sans under its own free licence ([`tutorbench/LICENSE-fonts.txt`](tutorbench/LICENSE-fonts.txt)).
+MIT. The bundled symbol font is a subset of DejaVu Sans under its own free licence ([`tutor/LICENSE-fonts.txt`](tutor/LICENSE-fonts.txt)).
