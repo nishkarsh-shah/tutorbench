@@ -188,6 +188,16 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .sheetbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 8px}.sheetbar .status{margin:0}
 
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ibtn{width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--mute);font:600 13px var(--disp);cursor:pointer;display:inline-grid;place-items:center;padding:0;box-shadow:var(--hi)}
+.ibtn:hover{color:var(--ink)}
+.dlg.about>div{width:100%;max-width:520px;max-height:88vh;overflow:auto}
+.ab-h{display:flex;align-items:center;gap:14px;margin-bottom:6px}.ab-h svg{width:44px;height:44px;flex:none}.ab-h h3{margin:0;font:600 20px var(--disp)}.ab-h small{color:var(--dim);font-size:12px}
+.ab-x{margin-left:auto}
+.ab-sec{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.ab-sec h4{margin:0 0 8px;font:600 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.ab-sec p,.ab-sec li{font-size:14px;color:var(--mute);line-height:1.5;margin:0 0 8px}.ab-sec ul{margin:0;padding-left:18px}
+.ab-sec .acts{margin-top:10px}.ab-sec .btn{font-size:14px;padding:9px 16px}
+.ab-st{min-height:20px;font-size:13px;color:var(--mute);margin-top:8px}
+.ab-sec a{color:var(--cy)}
 .dlg>div{background:linear-gradient(180deg,rgba(40,42,50,.92),rgba(24,25,31,.92));border:1px solid var(--edge);box-shadow:var(--hi);border-radius:22px;padding:24px;max-width:420px}
 @media(max-width:900px){
 .app{display:block}
@@ -566,6 +576,57 @@ async function showFit(){
   try { const f = await fitSheet(n); if (sheetLimit()!==n || !$('#fitStatus')) return; el.textContent = fitText(f, n); el.classList.toggle('warn', f.over);
   } catch(e) { el.textContent = 'Couldn’t load the PDF maker. Check your connection.'; }
 }
+
+/* ---------- about, settings, saving and restoring progress ---------- */
+const slug = s => (s||'tutor').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase() || 'tutor';
+function aboutHTML(){
+  const exam = !LEARN;
+  return `<div class="dlg about"><div role="dialog" aria-modal="true" aria-labelledby="abT">
+    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.0</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
+    <div class="ab-sec"><h4>Your progress</h4>
+      <p>Saved in this browser only. Download a copy to keep it safe or to move to another device.</p>
+      <div class="acts"><button class="btn ghost" data-act="pexport">Download progress</button><button class="btn ghost" data-act="pimport">Restore from file</button><button class="btn ghost" data-act="reset">Reset</button></div>
+      <input type="file" id="pimp" accept="application/json,.json" hidden>
+      <div class="ab-st" id="abst" role="status"></div></div>
+    <div class="ab-sec"><h4>Using it well</h4><ul>
+      <li>Claude wrote this from your materials and can make mistakes. Check anything high-stakes against your own course materials.</li>
+      <li>Numeric answers are computed by script, not recalled from memory.</li>
+      ${exam?'<li>Dates and test details are best guesses until you have confirmed them with your instructor.</li>':''}
+      <li>Built for studying. It is not meant for completing graded work.</li></ul></div>
+    <div class="ab-sec"><h4>About</h4>
+      <p>Tutorbench is a Claude skill that turns your own materials into a personal tutor. Built by Nishkarsh Shah. <a href="https://github.com/nishkarsh-shah/tutorbench" target="_blank" rel="noopener noreferrer">GitHub</a> · MIT licence.</p>
+      <p>Symbols print using a subset of DejaVu Sans, under its own free licence.</p></div>
+  </div></div>`;
+}
+async function saveFile(blob,name,say){
+  const dl = await Promise.race([DL, new Promise(r => setTimeout(() => r(null), 1500))]);
+  if (dl) {
+    try { await dl.save({filename:name, data:blob}); say('Saved.'); }
+    catch (e) { say(e && e.code==='declined' ? 'Download cancelled.' : e && e.code==='host_unavailable' ? 'This app can’t save files. Open the tutor in a browser to download it.' : 'Downloads aren’t available here.'); }
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Downloaded. If nothing appeared, open the tutor on claude.ai.');
+  }
+}
+function exportProgress(){
+  const say = m => { const s = $('#abst'); if (s) s.textContent = m; };
+  const data = {app:'tutorbench', version:1, course:(C&&C.id)||'', title:(C&&C.title)||'', saved:new Date().toISOString(), progress:P};
+  saveFile(new Blob([JSON.stringify(data)], {type:'application/json'}), slug(C&&C.title)+'-progress.json', say);
+}
+function importProgress(file){
+  const say = m => { const s = $('#abst'); if (s) s.textContent = m; };
+  if (!file) return;
+  const r = new FileReader();
+  r.onerror = () => say('Could not read that file.');
+  r.onload = () => {
+    let d = null; try { d = JSON.parse(r.result); } catch (e) {}
+    if (!d || d.app!=='tutorbench' || !d.progress || typeof d.progress!=='object') return say('That is not a Tutorbench progress file.');
+    if ((d.course||'') !== ((C&&C.id)||'')) return say('That file is from a different course, so it was not loaded.');
+    P = Object.assign({a:{}, lay:{}, done:{}}, d.progress); save(); PQ.list=[]; refresh();
+    $('#dlg').innerHTML = aboutHTML(); const s = $('#abst'); if (s) s.textContent = 'Progress restored.';
+  };
+  r.readAsText(file);
+}
 async function downloadSheet(btn){
   const status = $('#pdfStatus'); const say = m => { if (status) status.textContent = m; };
   btn.disabled = true; say('Making your PDF…');
@@ -592,8 +653,8 @@ function countHTML(){ const d=daysLeft(); if(d===null) return ''; return d>0?`<d
 let CUR='plan';
 function paintChrome(){
   const pct=Math.round(overall()*100); const d=daysLeft();
-  $('#rail').innerHTML=`<div><h1>${esc(C.title)}</h1>${C.goal?`<p class="goal">${esc(C.goal)}</p>`:''}</div>${countHTML()}${navHTML(CUR)}<div><div class="meter" role="img" aria-label="${pct}% solid"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:13px;margin:8px 0 0">${pct}% solid: right without peeking at the solution</p></div><div class="railfoot">Progress is saved in this browser only. <button data-act="reset">Reset</button></div><div class="brand"><svg aria-hidden="true"><use href="#tb-logo"/></svg><span>Made with Tutorbench</span></div>`;
-  $('#top').innerHTML=`<div class="tt"><b>${esc(C.title)}</b><span>${d!==null&&d>=0?(d?d+' day'+(d===1?'':'s')+' left':(LEARN?'Due today':'Test today'))+' · ':''}${pct}% solid</span></div>${navHTML(CUR)}`;
+  $('#rail').innerHTML=`<div><h1>${esc(C.title)}</h1>${C.goal?`<p class="goal">${esc(C.goal)}</p>`:''}</div>${countHTML()}${navHTML(CUR)}<div><div class="meter" role="img" aria-label="${pct}% solid"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:13px;margin:8px 0 0">${pct}% solid: right without peeking at the solution</p></div><div class="railfoot">Progress is saved in this browser only. <button data-act="about">About &amp; settings</button></div><div class="brand"><svg aria-hidden="true"><use href="#tb-logo"/></svg><span>Made with Tutorbench</span></div>`;
+  $('#top').innerHTML=`<div class="tt"><b>${esc(C.title)}</b><div style="display:flex;align-items:center;gap:10px"><span>${d!==null&&d>=0?(d?d+' day'+(d===1?'':'s')+' left':(LEARN?'Due today':'Test today'))+' · ':''}${pct}% solid</span><button class="ibtn" data-act="about" aria-label="About and settings">i</button></div></div>${navHTML(CUR)}`;
 }
 const byNeed = (a,b) => LEARN ? 0 : (PRANK[a.priority]??1)-(PRANK[b.priority]??1) || mastery(a)-mastery(b);
 function schedule(){
@@ -732,8 +793,11 @@ document.addEventListener('click',e=>{
   else if(a==='reset'){ $('#dlg').innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div><h3 id="dlgT">Reset your progress?</h3><p class="muted">This clears every answer saved in this browser for this course.</p><div class="acts"><button class="btn" data-act="doreset">Reset</button><button class="btn ghost" data-act="closedlg">Cancel</button></div></div></div>`; }
   else if(a==='doreset'){ P={a:{},lay:{},done:{}}; save(); $('#dlg').innerHTML=''; PQ.list=[]; refresh(); }
   else if(a==='closedlg'){ $('#dlg').innerHTML=''; }
+  else if(a==='about'){ $('#dlg').innerHTML=aboutHTML(); const x=document.querySelector('.ab-x'); if(x) x.focus(); }
+  else if(a==='pexport'){ exportProgress(); }
+  else if(a==='pimport'){ $('#pimp').click(); }
 });
-document.addEventListener('change',e=>{ if(e.target.id==='pf'){ PQ.filter=e.target.value; buildQueue(); refresh(false); } });
+document.addEventListener('change',e=>{ if(e.target.id==='pimp'){ importProgress(e.target.files&&e.target.files[0]); e.target.value=''; return; } if(e.target.id==='pf'){ PQ.filter=e.target.value; buildQueue(); refresh(false); } });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#dlg').innerHTML){ $('#dlg').innerHTML=''; return; }
   if(e.key==='Tab'&&e.target.matches('textarea.code')){ e.preventDefault(); const t=e.target,s=t.selectionStart; t.setRangeText('    ',s,t.selectionEnd,'end'); return; }
