@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.svg" alt="Tutorbench logo" width="88">
+
 # Tutorbench
 
 **Turn your own course materials into a personal tutor, built and published by Claude.**
@@ -45,7 +47,7 @@ You describe your background in your own words in the first popup. If there is n
 
 **1. Download the skill**
 
-<a href="https://github.com/nishkarsh-shah/tutorbench/raw/main/dist/tutor.zip"><img src="docs/download.svg" alt="Download tutor.zip" width="100%"></a>
+<a href="https://github.com/nishkarsh-shah/tutorbench/raw/main/dist/tutor.zip"><img src="docs/download.svg" alt="Tutorbench skill: download zip" width="100%"></a>
 
 **2. Add it to Claude**
 
@@ -119,9 +121,9 @@ Claude writes the **content**. A fixed, tested **player** handles the plan, grad
 
 ### Screens
 
-<img src="docs/gallery.png" alt="Learn, Practice and Cheat sheet tabs on a phone-sized screen" width="100%">
+<img src="docs/screens.png" alt="Learn and Practice tabs on a phone, and the downloaded A4 cheat sheet" width="100%">
 
-<sub>The page works on phones too. The cheat sheet downloads as a real A4 PDF with proper symbols.</sub>
+The page works on phones too, and the cheat sheet downloads as a real A4 PDF with proper symbols.
 
 ## Why not just prompt Claude?
 
