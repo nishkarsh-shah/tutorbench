@@ -28,18 +28,56 @@ Type `/tutorbench` in Claude, hand over whatever you have (review sheet, slides,
 
 It is a Claude skill: a folder of instructions, scripts and a fixed page template. No server, no accounts, no cost beyond your Claude plan.
 
+## Get started in 3 steps
+
+<p align="center"><img src="docs/install-steps.png" alt="Install in three steps: download, add to Claude, type /tutorbench" width="100%"></p>
+
+No coding needed.
+
+**1. Download the skill**
+[**⬇ tutorbench.zip**](https://github.com/nishkarsh-shah/tutorbench/raw/main/dist/tutorbench.zip) (about 200 KB). Don't unzip it.
+
+**2. Add it to Claude**
+
+| You use | Do this |
+|---|---|
+| **Claude** (claude.ai or the desktop app) | Open **Settings → Capabilities → Skills**, click the upload button, choose the zip, and switch it on. |
+| **Claude Code** | Paste this into Claude Code and press Enter: <br>`Install the Tutorbench skill from github.com/nishkarsh-shah/tutorbench into ~/.claude/skills, then tell me when it's ready.` |
+
+**3. Start a new chat and type**
+
+```text
+/tutorbench
+```
+
+That's it. Claude asks for your materials, then a few quick questions, and sends you a link to your tutor.
+
+<details>
+<summary><b>Something not working?</b></summary>
+
+| Problem | Fix |
+|---|---|
+| `/tutorbench` isn't recognised | Start a **new** chat. Skills load when a chat begins. |
+| Upload says the file is invalid | Upload the zip itself, not a folder or an unzipped copy. |
+| The page can't read my Canvas or textbook site | That needs the Claude in Chrome extension. Without it, attach your files or paste the text instead; both work. |
+| The PDF download does nothing | Open the tutor link in a normal browser tab and try again. |
+| I'd rather use the terminal | `git clone https://github.com/nishkarsh-shah/tutorbench /tmp/tb && cp -R /tmp/tb/tutorbench ~/.claude/skills/` |
+
+</details>
+
+### Ways to start it
+
+```text
+/tutorbench
+tb: calc 1 midterm next friday, chapters 2-4
+tb: I want to learn AI and data basics, no test
+```
+
+Add `tb add: <new files or notes>` later to extend the same course, and `tb help` to see the list.
+
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Your materials<br/>files, Canvas, textbook site] --> B[Claude reads and scopes]
-    B --> C[One popup for the gaps<br/>goal, date, background]
-    C --> D[Claude writes course.json<br/>answers computed by script]
-    D --> E{build.py<br/>validates}
-    E -- errors --> D
-    E -- ok --> F[tutor.html<br/>fixed player + course]
-    F --> G[Published as a<br/>Claude artifact]
-```
+<p align="center"><img src="docs/how-it-works.png" alt="How Tutorbench works: materials, Claude reads, one popup, course written, checked, your tutor" width="100%"></p>
 
 Claude writes the **content**. A fixed, tested **player** handles the plan, grading, progress and PDF. That split keeps every course looking and behaving the same.
 
@@ -74,36 +112,6 @@ Claude writes the **content**. A fixed, tested **player** handles the plan, grad
 | Answers come from memory | Numeric answers are **computed by script** and checked against any answer key |
 | Cheat sheet may run over the page | `build.py` lays the sheet out like the PDF and **refuses** one that won't fit |
 | Reads whatever it finds | Read-only course-site rules; never touches open graded work |
-| Starts over to update | `tb update` rebuilds from the saved `course.json` |
-
-## Install
-
-**Claude Code**
-
-```bash
-unzip dist/tutorbench.zip -d ~/.claude/skills/
-```
-
-**Claude (web or desktop)**: Settings → Capabilities → Skills → upload `dist/tutorbench.zip`.
-
-Start a new session afterwards, since skills load at session start.
-
-## Use
-
-```text
-/tutorbench
-tb: calc 1 midterm next friday, chapters 2-4
-```
-
-| Command | What it does |
-|---|---|
-| `/tutorbench` or `tb` | Starts a tutor. It works out new vs update by itself |
-| `tb add: <materials>` | Adds materials to an existing tutor |
-| `tb update` | Rebuilds with the latest skill, content unchanged |
-| `tb update learn` / `exam` | Same, and switches the mode |
-| `tb help` | Lists the commands |
-
-Order of work: materials first (files can't go through a popup) → Claude reads them → one question popup for only what's still unknown.
 
 ## What's inside
 

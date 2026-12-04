@@ -18,19 +18,9 @@ Don't ask the student which mode they want. Work it out:
 - **A course site or textbook site named** → run the browser check in step 2.
 - **Nothing yet** → step 1A: ask for materials.
 
-Shortcuts, never required (the main command already covers them): `tb add: <materials>` means update the existing tutor with these materials; `tb update` means rebuild the existing tutor with the current skill, changing no content (see "Updating a finished tutor"); `tb update learn` and `tb update exam` do the same and also switch the mode; `tb help` means show this section as a short list with one example each, and nothing else.
+Shortcuts, never required (the main command already covers them): `tb add: <materials>` means update the existing tutor with these materials; `tb help` means show this section as a short list with one example each, and nothing else.
 
 Keep the first reply cheap: if the student gave nothing, the first reply is only the short materials message from step 1A. Don't open files, sites or references, or start building, until they answer.
-
-## Updating a finished tutor
-
-When the student only wants the newer skill (new player, labels, mode), never rewrite the course. The course lives in a file, `course.json`, and `build.py` puts it into the latest player.
-
-1. Find the course file: the one you saved in this chat or folder. Step 8 always saves it next to `tutor.html`. If it's gone, say so and ask whether to rebuild from the published page or from their materials, because that costs a full write.
-2. Rebuild with the same `id`: `python3 <skill-dir>/scripts/build.py course.json tutor.html`. Add `--mode learn` or `--mode exam` to switch mode (it is saved into the file).
-3. Republish to the same artifact (same slug, current `base_version`, `publish_files` from the file so the content doesn't pass through you). Progress carries over.
-4. Check the result before saying it's done: the build prints `Mode: learn` (or exam) and must match what they asked for. After publishing, tell them to reload the page (an open tab shows the old version until it's reloaded).
-5. Don't change any content unless asked. Tell them what changed in one line.
 
 ## Two modes: exam and learn
 
@@ -188,4 +178,4 @@ Tell the student, briefly:
 - exam mode: anything flagged for them to check with their instructor,
 - what to do first (exam: open Plan and start today's first topic; the plan spreads the topics over the days left, skips busy days, and saves the last day for the Final run on its own. Learn: open Learn and start with the first topic; the home page keeps a Continue button).
 
-Save the course file as `course.json` next to `tutor.html` and tell the student where it is, so a later `tb update` can rebuild without rewriting anything. Progress is saved in their browser only. If they come back with new materials or a later test, update the same course file and republish to the same artifact.
+Save the course file as `course.json` next to `tutor.html` and tell the student where it is, so `tb add` can extend the same course later. Progress is saved in their browser only. If they come back with new materials or a later test, update the same course file and republish to the same artifact.

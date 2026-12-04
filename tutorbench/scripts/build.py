@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a Tutorbench course file and build the single-page tutor.
 
-    python3 build.py course.json tutor.html [--mode exam|learn]
+    python3 build.py course.json tutor.html
 
 Standard library only. Exits with status 1 and a list of problems if the
 course is not safe to publish; warnings are printed but do not stop the build.
@@ -238,18 +238,9 @@ def build(course, out):
 
 
 def main():
-    args = sys.argv[1:]
-    mode = None
-    if "--mode" in args:
-        i = args.index("--mode")
-        mode = args[i + 1] if i + 1 < len(args) else None
-        del args[i:i + 2]
-    if len(args) != 2 or (mode is not None and mode not in MODES):
+    if len(sys.argv) != 3:
         sys.exit(__doc__)
-    sys.argv = [sys.argv[0]] + args
     course = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    if mode:
-        course["mode"] = mode  # saved back to the course file so later rebuilds keep it
     errs, warns = check(course)
     for w in warns:
         print("warning:", w)
@@ -259,8 +250,6 @@ def main():
             print(" -", e)
         sys.exit(1)
     build(course, sys.argv[2])
-    if mode:
-        Path(sys.argv[1]).write_text(json.dumps(course, ensure_ascii=False), encoding="utf-8")  # keep the mode for later rebuilds
     nq = sum(len(t.get("questions", [])) for t in course["topics"])
     print(f"Built {sys.argv[2]}: {len(course['topics'])} topics, {nq} questions, {len(warns)} warnings.")
     print(f"Mode: {course.get('mode', 'exam')}.")
