@@ -26,6 +26,7 @@ Type `/tutor` in Claude, hand over whatever you have (review sheet, slides, a Ca
 - **graded practice** in the test's own format, with hints and "new numbers"
 - a **Weak spots** round built from your own mistakes
 - a **cheat sheet** you can download as a real A4 PDF, in one page or two
+- an **About & settings** panel: download or restore your progress, plus honest notes on how to use it
 
 It is a Claude skill: a folder of instructions, scripts and a fixed page template. No server, no accounts, no cost beyond your Claude plan.
 

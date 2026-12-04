@@ -60,7 +60,7 @@ def width(text, pt, bold=False, courier=False):
         elif courier:
             u += len(run) * _M["courier"]
         else:
-            u += sum(w.get(c, 500) for c in run) + sum(k.get(run[i:i + 2], 0) for i in range(len(run) - 1))
+            u += sum(w.get(c, 556) for c in run) + sum(k.get(run[i:i + 2], 0) for i in range(len(run) - 1))
     return u / 1000 * pt / _SF
 
 

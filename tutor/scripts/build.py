@@ -75,6 +75,11 @@ def check(course):
             E(f"sheet section '{s.get('title')}': short must be text")
         if "onePage" in s:
             E(f"sheet section '{s.get('title')}': every section is always on the sheet, so remove onePage and give it a 'short' version instead")
+    bad = sorted({c for s in sheet for f in ("title", "body", "short") for c in str(s.get(f) or "")
+                  if c > "\xff" and sheetfit.clean(c) == "?"})
+    if bad:
+        W("these characters print as '?' on the PDF cheat sheet: " + " ".join(bad) +
+          ". Rewrite them with characters that print (see 'Cheat sheet' in references/course-format.md), e.g. e^x instead of eˣ.")
     if not sheet:
         W("no cheat sheet")
     elif not errs:

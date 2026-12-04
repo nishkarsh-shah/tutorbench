@@ -188,12 +188,24 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .sheetbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 8px}.sheetbar .status{margin:0}
 
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ibtn{width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--mute);font:600 13px var(--disp);cursor:pointer;display:inline-grid;place-items:center;padding:0;box-shadow:var(--hi)}
+.ibtn:hover{color:var(--ink)}
+.dlg.about>div{width:100%;max-width:520px;max-height:88vh;overflow:auto}
+.ab-h{display:flex;align-items:center;gap:14px;margin-bottom:6px}.ab-h svg{width:44px;height:44px;flex:none}.ab-h h3{margin:0;font:600 20px var(--disp)}.ab-h small{color:var(--dim);font-size:12px}
+.ab-x{margin-left:auto}
+.ab-sec{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}.ab-sec h4{margin:0 0 8px;font:600 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.ab-sec p,.ab-sec li{font-size:14px;color:var(--mute);line-height:1.5;margin:0 0 8px}.ab-sec ul{margin:0;padding-left:18px}
+.ab-sec .acts{margin-top:10px}.ab-sec .btn{font-size:14px;padding:9px 16px}
+.ab-st{min-height:20px;font-size:13px;color:var(--mute);margin-top:8px}
+.ab-sec a{color:var(--cy)}
 .dlg>div{background:linear-gradient(180deg,rgba(40,42,50,.92),rgba(24,25,31,.92));border:1px solid var(--edge);box-shadow:var(--hi);border-radius:22px;padding:24px;max-width:420px}
 @media(max-width:900px){
 .app{display:block}
 .rail{display:none}
 .top{display:block;position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(14,15,20,.72),rgba(14,15,20,.55));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-bottom:1px solid var(--edge);padding:12px 16px 0}
-.top .tt{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top .tt{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top .tl{display:flex;align-items:center;gap:9px;min-width:0}
+.top .tl svg{width:22px;height:22px;flex:none}
 .top b{font:600 16px/1.3 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .tt span{color:var(--mute);font-size:13px;white-space:nowrap}
 .top .nav{flex-direction:row;overflow-x:auto;gap:4px;padding:8px 0 10px;scrollbar-width:none}
@@ -464,6 +476,9 @@ const SIZES=Array.from({length:33},(_,i)=>14-i*0.25);
 const sheetLimit = () => (P.pages===1||P.pages===2) ? P.pages : (C.sheetPages===2 ? 2 : 1);
 const sheetFor = n => (C.sheet||[]).map(s => ({title:s.title, body: n===1 && s.short ? s.short : s.body}));
 async function loadPDF(){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); }
+const HELV = (() => { const ch = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•˜™š›œžŸ"; const n = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 549, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 549, 611, 556, 556, 556, 556, 500, 556, 500, 556, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 611, 222, 222, 333, 333, 350, 333, 1000, 500, 333, 944, 500, 667], b = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 549, 333, 333, 333, 556, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 549, 611, 611, 611, 611, 611, 556, 611, 556, 556, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 611, 278, 278, 500, 500, 350, 333, 1000, 556, 333, 944, 500, 667]; const N={}, B={}; [...ch].forEach((c,i)=>{ N[c]=n[i]; B[c]=b[i]; }); return {normal:N, bold:B}; })();
+/* Latin text is measured with real Helvetica widths and no kerning, exactly as it is drawn; jsPDF's own getTextWidth rounds widths and kerns, which pushed symbols out of place. */
+const latinW = (doc, s, face, st) => { const fs = doc.getFontSize() / doc.internal.scaleFactor / 1000; if (face==='courier') return [...s].length*600*fs; const T = HELV[st==='bold'?'bold':'normal']; let u=0; for (const c of s) u += T[c] ?? 556; return u*fs; };
 function drawSheet(secs, pt){
   const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'});
   const M=10, GAP=6, COLS=2, H=297, BOT=H-11, CW=(210-2*M-GAP)/COLS;
@@ -473,8 +488,8 @@ function drawSheet(secs, pt){
   doc.addFileToVFS('gwsym.ttf', SYMFONT); doc.addFont('gwsym.ttf', 'gwsym', 'normal');
   /* Text is split into runs: Latin text in Helvetica or Courier, symbols in the embedded font (regular weight, also inside bold text). */
   const runsOf = str => { const out=[]; for (const ch of str){ const sy=isSym(ch), l=out[out.length-1]; if (l && l.sy===sy) l.s+=ch; else out.push({s:ch, sy}); } return out; };
-  const tw = (str, face='helvetica', st='normal') => { let w=0; for (const r of runsOf(str)){ doc.setFont(r.sy?'gwsym':face, r.sy?'normal':st); w+=doc.getTextWidth(r.s); } doc.setFont(face, st); return w; };
-  const tx = (str, x, yy, face='helvetica', st='normal') => { for (const r of runsOf(str)){ doc.setFont(r.sy?'gwsym':face, r.sy?'normal':st); doc.text(r.s, x, yy); x+=doc.getTextWidth(r.s); } doc.setFont(face, st); };
+  const tw = (str, face='helvetica', st='normal') => { let w=0; for (const r of runsOf(str)){ doc.setFont(r.sy?'gwsym':face, r.sy?'normal':st); w+=r.sy?doc.getTextWidth(r.s):latinW(doc, r.s, face, st); } doc.setFont(face, st); return w; };
+  const tx = (str, x, yy, face='helvetica', st='normal') => { for (const r of runsOf(str)){ doc.setFont(r.sy?'gwsym':face, r.sy?'normal':st); doc.text(r.s, x, yy); x+=r.sy?doc.getTextWidth(r.s):latinW(doc, r.s, face, st); } doc.setFont(face, st); };
   doc.setTextColor(18,18,22);
   doc.setFontSize(13); tx(clean(C.title), M, M+4.6, 'helvetica', 'bold');
   doc.setFontSize(8); doc.setTextColor(110,110,120);
@@ -534,7 +549,7 @@ function drawSheet(secs, pt){
     doc.setDrawColor(150,152,160); doc.setLineWidth(0.25); doc.line(X(), y, X()+CW, y); y += 1.3;
     for (const b of blocks(s.body)){
       if (b.t==='p') { for (const l of b.lines) para(l, 0, pt); y+=0.9*G; }
-      else if (b.t==='ul' || b.t==='ol') { doc.setFont('helvetica','normal'); doc.setFontSize(pt); const ind = b.t==='ul' ? 3 : doc.getTextWidth(b.items.length+'.') + 1.4; b.items.forEach((it,i) => { need(lh(pt)); doc.setFont('helvetica','normal'); doc.setFontSize(pt); doc.text(b.t==='ul'?'•':(i+1)+'.', X()+0.3, y+lh(pt)*0.76); para(it, ind, pt); y+=0.2*G; }); y+=0.8*G; }
+      else if (b.t==='ul' || b.t==='ol') { doc.setFont('helvetica','normal'); doc.setFontSize(pt); const ind = b.t==='ul' ? 3 : tw(b.items.length+'.') + 1.4; b.items.forEach((it,i) => { need(lh(pt)); doc.setFont('helvetica','normal'); doc.setFontSize(pt); doc.text(b.t==='ul'?'•':(i+1)+'.', X()+0.3, y+lh(pt)*0.76); para(it, ind, pt); y+=0.2*G; }); y+=0.8*G; }
       else if (b.t==='quote') { para(b.text, 2, pt); y+=0.9*G; }
       else if (b.t==='pre') { const p=pt-0.5; doc.setFont('courier','normal'); doc.setFontSize(p); for (const raw of clean(b.text).split('\n')) for (const l of (raw ? chop(raw, CW-2, 'courier') : [''])) { need(lh(p)); doc.setFontSize(p); tx(l, X()+1, y+lh(p)*0.76, 'courier'); y+=lh(p); } y+=0.9*G; }
       else if (b.t==='table') { table(b.rows); y+=1.6*G; }
@@ -566,6 +581,57 @@ async function showFit(){
   try { const f = await fitSheet(n); if (sheetLimit()!==n || !$('#fitStatus')) return; el.textContent = fitText(f, n); el.classList.toggle('warn', f.over);
   } catch(e) { el.textContent = 'Couldn’t load the PDF maker. Check your connection.'; }
 }
+
+/* ---------- about, settings, saving and restoring progress ---------- */
+const slug = s => (s||'tutor').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase() || 'tutor';
+function aboutHTML(){
+  const exam = !LEARN;
+  return `<div class="dlg about"><div role="dialog" aria-modal="true" aria-labelledby="abT">
+    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.0</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
+    <div class="ab-sec"><h4>Your progress</h4>
+      <p>Saved in this browser only. Download a copy to keep it safe or to move to another device.</p>
+      <div class="acts"><button class="btn ghost" data-act="pexport">Download progress</button><button class="btn ghost" data-act="pimport">Restore from file</button><button class="btn ghost" data-act="reset">Reset</button></div>
+      <input type="file" id="pimp" accept="application/json,.json" hidden>
+      <div class="ab-st" id="abst" role="status"></div></div>
+    <div class="ab-sec"><h4>Using it well</h4><ul>
+      <li>Claude wrote this from your materials and can make mistakes. Check anything high-stakes against your own course materials.</li>
+      <li>Numeric answers are computed by script, not recalled from memory.</li>
+      ${exam?'<li>Dates and test details are best guesses until you have confirmed them with your instructor.</li>':''}
+      <li>Built for studying. It is not meant for completing graded work.</li></ul></div>
+    <div class="ab-sec"><h4>About</h4>
+      <p>Tutorbench is a Claude skill that turns your own materials into a personal tutor. Built by Nishkarsh Shah. <a href="https://github.com/nishkarsh-shah/tutorbench" target="_blank" rel="noopener noreferrer">GitHub</a> · MIT licence.</p>
+      <p>Symbols print using a subset of DejaVu Sans, under its own free licence.</p></div>
+  </div></div>`;
+}
+async function saveFile(blob,name,say){
+  const dl = await Promise.race([DL, new Promise(r => setTimeout(() => r(null), 1500))]);
+  if (dl) {
+    try { await dl.save({filename:name, data:blob}); say('Saved.'); }
+    catch (e) { say(e && e.code==='declined' ? 'Download cancelled.' : e && e.code==='host_unavailable' ? 'This app can’t save files. Open the tutor in a browser to download it.' : 'Downloads aren’t available here.'); }
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Downloaded. If nothing appeared, open the tutor on claude.ai.');
+  }
+}
+function exportProgress(){
+  const say = m => { const s = $('#abst'); if (s) s.textContent = m; };
+  const data = {app:'tutorbench', version:1, course:(C&&C.id)||'', title:(C&&C.title)||'', saved:new Date().toISOString(), progress:P};
+  saveFile(new Blob([JSON.stringify(data)], {type:'application/json'}), slug(C&&C.title)+'-progress.json', say);
+}
+function importProgress(file){
+  const say = m => { const s = $('#abst'); if (s) s.textContent = m; };
+  if (!file) return;
+  const r = new FileReader();
+  r.onerror = () => say('Could not read that file.');
+  r.onload = () => {
+    let d = null; try { d = JSON.parse(r.result); } catch (e) {}
+    if (!d || d.app!=='tutorbench' || !d.progress || typeof d.progress!=='object') return say('That is not a Tutorbench progress file.');
+    if ((d.course||'') !== ((C&&C.id)||'')) return say('That file is from a different course, so it was not loaded.');
+    P = Object.assign({a:{}, lay:{}, done:{}}, d.progress); save(); PQ.list=[]; refresh();
+    $('#dlg').innerHTML = aboutHTML(); const s = $('#abst'); if (s) s.textContent = 'Progress restored.';
+  };
+  r.readAsText(file);
+}
 async function downloadSheet(btn){
   const status = $('#pdfStatus'); const say = m => { if (status) status.textContent = m; };
   btn.disabled = true; say('Making your PDF…');
@@ -592,8 +658,8 @@ function countHTML(){ const d=daysLeft(); if(d===null) return ''; return d>0?`<d
 let CUR='plan';
 function paintChrome(){
   const pct=Math.round(overall()*100); const d=daysLeft();
-  $('#rail').innerHTML=`<div><h1>${esc(C.title)}</h1>${C.goal?`<p class="goal">${esc(C.goal)}</p>`:''}</div>${countHTML()}${navHTML(CUR)}<div><div class="meter" role="img" aria-label="${pct}% solid"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:13px;margin:8px 0 0">${pct}% solid: right without peeking at the solution</p></div><div class="railfoot">Progress is saved in this browser only. <button data-act="reset">Reset</button></div><div class="brand"><svg aria-hidden="true"><use href="#tb-logo"/></svg><span>Made with Tutorbench</span></div>`;
-  $('#top').innerHTML=`<div class="tt"><b>${esc(C.title)}</b><span>${d!==null&&d>=0?(d?d+' day'+(d===1?'':'s')+' left':(LEARN?'Due today':'Test today'))+' · ':''}${pct}% solid</span></div>${navHTML(CUR)}`;
+  $('#rail').innerHTML=`<div><h1>${esc(C.title)}</h1>${C.goal?`<p class="goal">${esc(C.goal)}</p>`:''}</div>${countHTML()}${navHTML(CUR)}<div><div class="meter" role="img" aria-label="${pct}% solid"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:13px;margin:8px 0 0">${pct}% solid: right without peeking at the solution</p></div><div class="railfoot">Progress is saved in this browser only. <button data-act="about">About &amp; settings</button></div><div class="brand"><svg aria-hidden="true"><use href="#tb-logo"/></svg><span>Made with Tutorbench</span></div>`;
+  $('#top').innerHTML=`<div class="tt"><div class="tl"><svg aria-hidden="true" focusable="false"><use href="#tb-logo"/></svg><b>${esc(C.title)}</b></div><div style="display:flex;align-items:center;gap:10px"><span>${d!==null&&d>=0?(d?d+' day'+(d===1?'':'s')+' left':(LEARN?'Due today':'Test today'))+' · ':''}${pct}% solid</span><button class="ibtn" data-act="about" aria-label="About and settings">i</button></div></div>${navHTML(CUR)}`;
 }
 const byNeed = (a,b) => LEARN ? 0 : (PRANK[a.priority]??1)-(PRANK[b.priority]??1) || mastery(a)-mastery(b);
 function schedule(){
@@ -732,8 +798,11 @@ document.addEventListener('click',e=>{
   else if(a==='reset'){ $('#dlg').innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div><h3 id="dlgT">Reset your progress?</h3><p class="muted">This clears every answer saved in this browser for this course.</p><div class="acts"><button class="btn" data-act="doreset">Reset</button><button class="btn ghost" data-act="closedlg">Cancel</button></div></div></div>`; }
   else if(a==='doreset'){ P={a:{},lay:{},done:{}}; save(); $('#dlg').innerHTML=''; PQ.list=[]; refresh(); }
   else if(a==='closedlg'){ $('#dlg').innerHTML=''; }
+  else if(a==='about'){ $('#dlg').innerHTML=aboutHTML(); const x=document.querySelector('.ab-x'); if(x) x.focus(); }
+  else if(a==='pexport'){ exportProgress(); }
+  else if(a==='pimport'){ $('#pimp').click(); }
 });
-document.addEventListener('change',e=>{ if(e.target.id==='pf'){ PQ.filter=e.target.value; buildQueue(); refresh(false); } });
+document.addEventListener('change',e=>{ if(e.target.id==='pimp'){ importProgress(e.target.files&&e.target.files[0]); e.target.value=''; return; } if(e.target.id==='pf'){ PQ.filter=e.target.value; buildQueue(); refresh(false); } });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#dlg').innerHTML){ $('#dlg').innerHTML=''; return; }
   if(e.key==='Tab'&&e.target.matches('textarea.code')){ e.preventDefault(); const t=e.target,s=t.selectionStart; t.setRangeText('    ',s,t.selectionEnd,'end'); return; }
