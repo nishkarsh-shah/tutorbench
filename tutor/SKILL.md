@@ -18,7 +18,23 @@ Don't ask the student which mode they want. Work it out:
 - **A course site or textbook site named** → run the browser check in step 2.
 - **Nothing yet** → step 1A: ask for materials.
 
-Shortcuts, never required (the main command already covers them): `tutor add: <materials>` means update the existing tutor with these materials; `tutor help` means show this section as a short list with one example each, and nothing else.
+Shortcuts, never required (the main command already covers them): `tutor add: <materials>` means update the existing tutor with these materials; `tutor help` means reply with exactly the help text below, and nothing else:
+
+```text
+Tutorbench builds a study tutor from your own course materials.
+
+• /tutor or tutor: <your course>: start a new tutor
+  e.g. tutor: Calc 1 midterm Friday, chapters 2–4, review sheet attached
+• No test? Say so and you get a learning path instead
+  e.g. tutor: learn SQL basics from scratch, about two weeks
+• Studied it before? Say so and it starts with a quick check-in that skips what you still know
+  e.g. tutor: Stats re-sit on the 18th, I took it last year
+• tutor add: <new files or notes>: add to your existing tutor and keep your progress
+  e.g. tutor add: here's the practice test my instructor just posted
+• tutor help: show this list
+
+Helps most: a review sheet or practice test, the syllabus, slides or notes, and your test date.
+```
 
 Keep the first reply cheap: if the student gave nothing, the first reply is only the short materials message from step 1A. Don't open files, sites or references, or start building, until they answer.
 
