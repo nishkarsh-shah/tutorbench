@@ -15,7 +15,7 @@
 
 </div>
 
-https://github.com/user-attachments/assets/c2045b11-5e0a-4b15-aabd-571ed082cc18
+https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 
 <p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
@@ -26,6 +26,7 @@ Type `/tutor` in Claude, share what you have for a course (review sheet, slides,
 - a **day-by-day study plan** up to your test that skips your busy days
 - **lessons** for every topic: Bridge → Rule → Example → Practice
 - **graded practice** in your test's own format, with hints and fresh numbers
+- **sources you can check**: when you share materials, every answer shows the slide, page or question it's based on, or says when it goes beyond them
 - a **Weak spots** round built from your own mistakes
 - a **quick check-in** if you've studied it before, so the plan skips what you still know
 - a **cheat sheet** you can download as a real A4 PDF, in one page or two
@@ -120,6 +121,7 @@ The page works on phones too, and the cheat sheet downloads as a real A4 PDF wit
 |---|---|
 | ✗ Fresh page each time, uneven quality | ✓ One fixed player, same behaviour every time |
 | ✗ Answers come from memory | ✓ Numeric answers are **computed by script** and checked against any answer key |
+| ✗ No way to check where an answer came from | ✓ Each answer shows **the slide or page** it uses, and the build refuses one that cites a page your file doesn't have |
 | ✗ Cheat sheet may run over the page | ✓ `build.py` lays the sheet out like the PDF and **refuses** one that won't fit |
 | ✗ Reads whatever it finds | ✓ Read-only course-site rules; never touches open graded work |
 

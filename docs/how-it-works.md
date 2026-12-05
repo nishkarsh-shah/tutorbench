@@ -22,6 +22,16 @@ Each part of your first message changes what you get:
 | Time per day and busy days | The plan skips them |
 | Your real materials: review sheet, slides, old quizzes | Questions come from your course, not generic ones |
 
+## Where each answer comes from
+
+When you share materials, every question is tied to them. After you answer, a line under the explanation shows the source, such as "Source: **Lecture 5 slides** · slides 8–10" or "**Practice test 2025** · question 6", so you can open the file and check. Questions can still be new, with new numbers: the source points to where the method they test is taught.
+
+When a question needs something your materials don't cover, it says so instead, in amber: "Not from your materials · standard Calc 1". The Plan page lists every file the course used and how many questions go beyond them.
+
+Pasted notes are cited by their headings, screenshots and photos by number in the order you shared them, and textbook chapters by the page numbers printed on the pages. A course built with no materials shows no sources. It says once, at the top of the plan, that it was built from general knowledge.
+
+The check catches references that don't exist. It can't prove a page says what an answer claims, which is why you see the source and can look.
+
 ## The refresher check-in
 
 When you say you've studied a subject before (a re-sit, "I'm rusty", "took it last year"), the course turns on the refresher switch. It works in both modes:
@@ -45,6 +55,7 @@ Multiple choice, number, short answer, table, journal entries, ordering, matchin
 - duplicate ids
 - a cheat sheet that can't fit its page at a readable size
 - a refresher course without check-in questions in every lesson topic
+- a question that doesn't say where it comes from, or cites a file, page, slide or question that isn't in your materials
 
 It also warns about cheat-sheet characters the PDF can't print.
 

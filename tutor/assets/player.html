@@ -167,6 +167,9 @@ textarea.code{font:15px/1.5 var(--mono);min-height:180px;tab-size:4}
 .fb.ok>b{color:var(--ok)}.fb.bad>b{color:var(--bad)}
 .fb .sol{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .fb .sol p:last-child{margin-bottom:0}
+.fb .src{display:flex;gap:9px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--mute)}
+.fb .src svg{flex:none;width:15px;height:15px;margin-top:2px;color:var(--cy)}.fb .src b{color:var(--ink);font-weight:500}
+.fb .src.out svg{color:var(--warn)}.fb .src.out{color:#d9c79e}
 .rub{display:grid;gap:8px;margin:12px 0}
 .rub label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .rub input,.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--cy);flex:none}
@@ -433,16 +436,40 @@ function rerender(q){ const el=document.getElementById('q-'+q.id); if(!el) retur
 /* ---------- grading ---------- */
 const val = id => (document.getElementById(id)||{}).value || '';
 const mark = (id, ok) => { const el=document.getElementById(id); if(el){ el.classList.remove('ok','bad'); if(ok!=null) el.classList.add(ok?'ok':'bad'); } };
-function feedback(q, ok, msg, showSol=true){
+/* ---------- where a question comes from (shown only after it is answered) ---------- */
+const SRC = Object.fromEntries((C.sources||[]).filter(s=>s&&s.unit&&s.id).map(s=>[s.id,s]));
+const UNIT = {page:['p.','pp.'], slide:['slide','slides'], question:['question','questions'], image:['image','images']};
+function span(at){ const m=String(at).match(/^\s*(\d+)\s*(?:[-–—]\s*(\d+))?\s*$/); return m ? [+m[1], +(m[2]||m[1])] : null; }
+function locText(s, at){
+  if (s.unit==='section') { const k=String(at).trim().toLowerCase(), h=(s.sections||[]).find(x=>String(x).trim().toLowerCase()===k); return `“${esc(h||String(at))}” section`; }
+  const r=span(at); if(!r) return esc(String(at)); const [a,b]=r, u=UNIT[s.unit]||['',''];
+  return (a===b ? `${u[0]} ${a}` : `${u[1]} ${a}–${b}`) + (s.unit==='image' ? ` of ${s.last}` : '');
+}
+const DOCI = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 1.75h5.5L13 5.25v9H4z" stroke-linejoin="round"/><path d="M9.25 1.75v3.75H13M6.5 8.5h4M6.5 11h4" stroke-linecap="round"/></svg>';
+const OUTI = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 5v3.5M8 11h.01" stroke-linecap="round"/></svg>';
+function srcHTML(q){
+  if (q.beyond) return `<div class="src out">${OUTI}<span>Not from your materials · ${inl(q.beyond)}</span></div>`;
+  const refs=(Array.isArray(q.ref)?q.ref:q.ref?[q.ref]:[]).filter(r=>r&&SRC[r.src]); if(!refs.length) return '';
+  return `<div class="src">${DOCI}<span>Source: ${refs.map(r=>`<b>${esc(SRC[r.src].name)}</b> · ${locText(SRC[r.src],r.at)}${r.note?` · ${inl(r.note)}`:''}`).join('; ')}</span></div>`;
+}
+function srcSummary(s){
+  if (!s.unit) return '';
+  if (s.unit==='section') { const n=(s.sections||[]).length; return `${n} section${n===1?'':'s'}`; }
+  const a=s.first??1, b=s.last, n=b-a+1;
+  if (s.unit==='page') return a===1 ? `${n} page${n===1?'':'s'}` : `pp. ${a}–${b}`;
+  const u={slide:'slide',question:'question',image:'image'}[s.unit]||'';
+  return a===1 ? `${n} ${u}${n===1?'':'s'}` : `${u}s ${a}–${b}`;
+}
+function feedback(q, ok, msg, showSol=true, graded=true){
   const el = document.getElementById('fb-'+q.id); if(!el) return;
   const s = q.solution||q.explain;
   if (showSol && s) SHOWN[q.id] = true;
-  el.innerHTML = `<div class="fb ${ok===null?'info':ok?'ok':'bad'}"><b>${ok===null?'Solution':ok?'Correct':'Not yet'}</b>${msg?`<div class="prose">${md(msg)}</div>`:''}${showSol&&s?`<div class="sol prose">${md(s)}</div>`:''}</div>`;
+  el.innerHTML = `<div class="fb ${ok===null?'info':ok?'ok':'bad'}"><b>${ok===null?'Solution':ok?'Correct':'Not yet'}</b>${msg?`<div class="prose">${md(msg)}</div>`:''}${showSol&&s?`<div class="sol prose">${md(s)}</div>`:''}${graded?srcHTML(q):''}</div>`;
 }
 function grade(q0){
   const q = live(q0); const id=q.id;
   if (q.type==='num'){
-    const v=num(val('in-'+id)); if(isNaN(v)) return feedback(q,false,'Type a number first.',false);
+    const v=num(val('in-'+id)); if(isNaN(v)) return feedback(q,false,'Type a number first.',false,false);
     const ok=near(v,q.answer,q); mark('in-'+id,ok);
     let msg = ok ? '' : ((q.traps||[]).find(t=>near(v,t.value,q))||{}).message || '';
     if(!ok && !msg && near(-v,q.answer,q)) msg='Right size, wrong sign.';
@@ -456,13 +483,13 @@ function grade(q0){
   if (q.type==='table'){
     let all=true, any=false;
     q.rows.forEach((r,ri)=>r.forEach((c,ci)=>{ if(c&&typeof c==='object'){ const raw=val(`in-${id}-${ri}-${ci}`); const v=num(raw); any=any||raw.trim()!==''; const ok=!isNaN(v)&&near(v,c.answer,c); mark(`in-${id}-${ri}-${ci}`,ok); all=all&&ok; } }));
-    if(!any) return feedback(q,false,'Fill in the blank cells first.',false);
+    if(!any) return feedback(q,false,'Fill in the blank cells first.',false,false);
     record(q0.id,all); return feedback(q,all,all?'':'Cells in coral are off.');
   }
   if (q.type==='entries'){
     const n=document.querySelectorAll(`[id^="in-${CSS.escape(id)}-a"]`).length; const got=[];
     for(let i=0;i<n;i++){ const a=val(`in-${id}-a${i}`), d=num(val(`in-${id}-d${i}`)), c=num(val(`in-${id}-c${i}`)); if(!a&&isNaN(d)&&isNaN(c)) continue; got.push({i,acct:a,side:!isNaN(d)&&d?'dr':'cr',amt:!isNaN(d)&&d?d:c}); }
-    if(!got.length) return feedback(q,false,'Enter at least one line.',false);
+    if(!got.length) return feedback(q,false,'Enter at least one line.',false,false);
     let best=null;
     for(const k of [q.answer,...(q.alternates||[])]){ const pool=k.map(l=>({...l})); const res=got.map(g=>{ const j=pool.findIndex(l=>l&&l.account===g.acct&&l.side===g.side&&near(g.amt,l.amount,q)); if(j>=0){pool[j]=null;return true;} return false; });
       const ok=res.every(Boolean)&&got.length===k.length; const score=res.filter(Boolean).length;
@@ -480,12 +507,12 @@ function grade(q0){
   }
   if (q.type==='match'){
     let ok=true, any=false; q.pairs.forEach((p,i)=>{ const v=val(`in-${id}-${i}`); any=any||!!v; const g=v===p[1]; mark(`in-${id}-${i}`,g); ok=ok&&g; });
-    if(!any) return feedback(q,false,'Make your choices first.',false);
+    if(!any) return feedback(q,false,'Make your choices first.',false,false);
     record(q0.id,ok); return feedback(q,ok,ok?'':'Choices in coral are wrong.');
   }
   if (q.type==='code') return runCode(q);
   if (q.type==='written'){
-    document.getElementById('fb-'+id).innerHTML=`<div class="fb info"><b>Model answer</b><div class="prose">${md(q.model)}</div>${q.rubric&&q.rubric.length?`<div class="sol"><p class="muted" style="margin:0 0 6px">Tick each point your answer covers:</p><div class="rub">${q.rubric.map((r,i)=>`<label><input type="checkbox" id="rb-${esc(id)}-${i}"> <span>${inl(r)}</span></label>`).join('')}</div></div>`:''}<div class="acts"><button class="btn" data-act="selfgrade" data-q="${esc(id)}">Save my mark</button></div></div>`;
+    document.getElementById('fb-'+id).innerHTML=`<div class="fb info"><b>Model answer</b><div class="prose">${md(q.model)}</div>${q.rubric&&q.rubric.length?`<div class="sol"><p class="muted" style="margin:0 0 6px">Tick each point your answer covers:</p><div class="rub">${q.rubric.map((r,i)=>`<label><input type="checkbox" id="rb-${esc(id)}-${i}"> <span>${inl(r)}</span></label>`).join('')}</div></div>`:''}<div class="acts"><button class="btn" data-act="selfgrade" data-q="${esc(id)}">Save my mark</button></div>${srcHTML(q)}</div>`;
   }
 }
 function selfgrade(q){
@@ -510,7 +537,7 @@ async function runCode(q){
       }catch(e){ lines.push(`error ${t.call}: ${String(e.message||e).trim().split('\n').pop()}`); }
     }
     const ok=pass===q.tests.length; record(q.id,ok); feedback(q,ok,`${pass} of ${q.tests.length} tests pass.`, !ok);
-    document.getElementById('fb-'+q.id).firstChild.insertAdjacentHTML('beforeend','<pre class="out">'+esc(lines.join('\n'))+'</pre>');
+    { const box=document.getElementById('fb-'+q.id).firstChild, sl=box.querySelector('.src'), pre='<pre class="out">'+esc(lines.join('\n'))+'</pre>'; sl ? sl.insertAdjacentHTML('beforebegin',pre) : box.insertAdjacentHTML('beforeend',pre); }
   }catch(e){ el.innerHTML=`<div class="fb bad"><b>Could not run</b>${esc(e.message||e)}</div>`; }
 }
 
@@ -770,7 +797,7 @@ function planView(){
   ${pending?`<div style="margin:22px 0 0">${card}</div>`:''}${pending?'':`<div class="acts" style="margin:22px 0 0">${next?`<a class="btn" href="#learn-${esc(next.id)}">Continue: ${esc(next.title)}</a>`:''}<a class="btn ghost" href="#practice">Mixed practice</a>${weakIds().length?`<a class="btn ghost" href="#final">Fix ${weakIds().length} miss${weakIds().length>1?'es':''}</a>`:''}</div>${card}`}
   ${planHTML(plan)}
   <div class="sec"><h3>Topics</h3>${topicList()}</div>
-  ${C.sources&&C.sources.length?`<div class="sec"><h3>Built from</h3><div class="panel">${C.sources.map(s=>`<div class="row"><div><div class="rt">${esc(s.name)}</div>${s.note?`<div class="rs">${esc(s.note)}</div>`:''}</div><div></div></div>`).join('')}</div></div>`:''}
+  ${C.sources&&C.sources.length?`<div class="sec"><h3>Built from</h3><div class="panel">${C.sources.map(s=>`<div class="row"><div><div class="rt">${esc(s.name)}</div>${s.note?`<div class="rs">${esc(s.note)}</div>`:''}</div><div class="muted">${esc(srcSummary(s))}</div></div>`).join('')}</div>${Object.keys(SRC).length?(()=>{ const all=Object.values(ALLQ), nb=all.filter(q=>q.beyond).length; return `<p class="muted small">${nb?`${nb} of ${all.length} questions ${nb===1?'goes':'go'} beyond these, and ${nb===1?'says':'say'} so after you answer.`:'Every question shows which of these it comes from after you answer.'}</p>`; })():''}</div>`:''}
   ${!LEARN&&C.format&&C.format.length?`<p class="note">Practice matches how you’ll be tested: ${C.format.map(esc).join(', ')}.</p>`:''}`;
 }
 const LAYERS=[['bridge','Bridge'],['rule','Rule'],['example','Example'],['practice','Practice']];
