@@ -8,6 +8,20 @@ Claude writes the **content**: the plan, the lessons, the questions and the chea
 
 Before anything is published, `build.py` checks the course and refuses to build one with mistakes it can catch.
 
+## What to tell it
+
+Each part of your first message changes what you get:
+
+| Tell it | Why it matters |
+|---|---|
+| The course and the test (or "no test") | Sets the mode and the countdown |
+| The date | Builds the day-by-day plan |
+| The format: multiple choice, free response, tables, code | Practice mirrors the real test |
+| What you find hard | Those topics get extra questions |
+| Whether you've studied it before | Turns on the refresher check-in |
+| Time per day and busy days | The plan skips them |
+| Your real materials: review sheet, slides, old quizzes | Questions come from your course, not generic ones |
+
 ## The refresher check-in
 
 When you say you've studied a subject before (a re-sit, "I'm rusty", "took it last year"), the course turns on the refresher switch. It works in both modes:
