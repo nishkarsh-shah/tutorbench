@@ -4,16 +4,16 @@
 
 # Tutorbench
 
-**Turn your own course materials into a personal tutor, built and published by Claude.**
+**Turn your own course materials into a personal tutor.**
 
 ![Claude skill](https://img.shields.io/badge/Claude-skill-d97757)
 ![Python](https://img.shields.io/badge/python-3-3776ab)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-<img src="docs/home-exam.png" alt="Tutorbench study plan" width="760">
+<a href="docs/tutorbench-demo.mp4"><img src="docs/demo-poster.png" alt="Play the Tutorbench demo video" width="760"></a>
 
-<sub>Screenshots are from small test courses.</sub>
+<sub>▶ <a href="docs/tutorbench-demo.mp4">Watch the demo (42 seconds)</a> · The demo and screenshots use a small test course.</sub>
 
 </div>
 
@@ -28,6 +28,8 @@ Type `/tutor` in Claude, hand over whatever you have (review sheet, slides, a Ca
 - a **quick check-in** if you've studied it before, so the plan skips what you still know
 - a **cheat sheet** you can download as a real A4 PDF, in one page or two
 - an **About & settings** panel: download or restore your progress, plus honest notes on how to use it
+
+<p align="center"><img src="docs/home-exam.png" alt="Tutorbench study plan" width="760"></p>
 
 It is a Claude skill: a folder of instructions, scripts and a fixed page template. No server, no accounts, no cost beyond your Claude plan.
 
