@@ -63,11 +63,33 @@ You describe your background in your own words in the first popup. If there is n
 3. **Start a new chat** and type `/tutor`. Claude asks for your materials and a few quick questions, then sends you a link to your tutor.
 
 > [!NOTE]
-> **Using Claude Code?** Paste this once and it stays installed for every session.
+> **Using Claude Code?** Run this once in a terminal (not inside a Claude session). It needs Claude Code 2.1.292 or later: check with `claude --version`, and run `claude update` if it's older.
+
+```bash
+claude plugin install tutor --marketplace nishkarsh-shah/tutorbench
+```
+
+Start a new Claude Code session and type `/tutor:tutor`. Claude Code puts the plugin's name in front, so plain `/tutor` won't appear. You can also start a message with `tutor:`.
+
+<details>
+<summary>Other ways to install in Claude Code</summary>
+
+**Inside a Claude Code session** (2.1.275 or later), paste this exactly as written, with no space after the `/`:
 
 ```text
 /plugin install tutor --marketplace nishkarsh-shah/tutorbench
 ```
+
+This doesn't install straight away. Claude Code asks you to confirm the marketplace, then opens the plugin's panel. Choose **Install for you** there. If the summary says a reload is needed, run `/reload-plugins`.
+
+**If the one-line command isn't available**, run these two lines in a terminal instead:
+
+```bash
+claude plugin marketplace add nishkarsh-shah/tutorbench
+claude plugin install tutor@tutorbench
+```
+
+</details>
 
 Stuck? See the fixes under [Good to know](#good-to-know).
 
@@ -76,7 +98,7 @@ Stuck? See the fixes under [Good to know](#good-to-know).
 > [!TIP]
 > **The more you share, the better your tutor.** A review sheet, the syllabus, slides or an old quiz turn generic questions into ones from your own course, and you get fewer follow-up questions.
 
-Typing `/tutor` on its own works: Claude asks for the rest. Or say it all in one message:
+Typing `/tutor` on its own works (`/tutor:tutor` if you installed the Claude Code plugin): Claude asks for the rest. Or say it all in one message:
 
 <p align="center"><img src="docs/prompt-card.png" width="720" alt="An example prompt with each part labelled: course and test, date, topics, format, weak spots, time and busy days, materials"></p>
 
@@ -148,7 +170,9 @@ Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the ch
 | Upload says the file is invalid | Upload the zip itself, not a folder or an unzipped copy. |
 | The page can't read my Canvas or textbook site | That needs the Claude in Chrome extension. Without it, attach your files or paste the text instead; both work. |
 | The PDF download does nothing | Open the tutor link in a normal browser tab and try again. |
-| The Claude Code plugin line fails | Use the zip instead: `unzip -o ~/Downloads/tutor.zip -d ~/.claude/skills` (Windows: `Expand-Archive "$HOME\Downloads\tutor.zip" "$HOME\.claude\skills" -Force`). |
+| In a Claude Code session, `/plugin install …` opens the plugin panel | That's expected: choose **Install for you** in the panel. If the panel doesn't show tutor, close it and run the terminal command at the top of [Install](#install) instead. |
+| In Claude Code, `/tutor` isn't recognised after a plugin install | Type `/tutor:tutor`, or start your message with `tutor:`. If neither works, start a new session or run `/reload-plugins`. |
+| The Claude Code plugin install fails | Use the zip instead: `unzip -o ~/Downloads/tutor.zip -d ~/.claude/skills` (Windows: `Expand-Archive "$HOME\Downloads\tutor.zip" "$HOME\.claude\skills" -Force`). Installed this way, the command is `/tutor`. |
 
 </details>
 

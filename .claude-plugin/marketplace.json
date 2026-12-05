@@ -6,7 +6,7 @@
     {
       "name": "tutor",
       "source": "./",
-      "description": "Builds a personal study tutor from your own course materials. Type /tutor to start.",
+      "description": "Builds a personal study tutor from your own course materials. In Claude Code, type /tutor:tutor or start a message with tutor: to begin.",
       "skills": ["./tutor"],
       "strict": false
     }
