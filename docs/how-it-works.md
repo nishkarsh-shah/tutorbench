@@ -1,0 +1,59 @@
+# How Tutorbench works
+
+[← Back to the README](../README.md)
+
+<p align="center"><img src="how-it-works.png" alt="How Tutorbench works: share materials, Claude reads them, one popup, course written, build.py checks it, your tutor is published" width="440"></p>
+
+Claude writes the **content**: the plan, the lessons, the questions and the cheat sheet, as one `course.json` file. A fixed, tested **player** (`assets/player.html`) handles everything else: the plan, grading, progress, the check-in and the PDF. That split keeps every course looking and behaving the same, whatever the subject.
+
+Before anything is published, `build.py` checks the course and refuses to build one with mistakes it can catch.
+
+## The refresher check-in
+
+When you say you've studied a subject before (a re-sit, "I'm rusty", "took it last year"), the course turns on the refresher switch. It works in both modes:
+
+- The Plan page opens with a short check-in: a few questions per topic, answered from memory, with no hints.
+- A topic counts as "still known" only if you get every one of its check-in questions right.
+- Known topics are tagged, moved to the end of the list and left out of the day-by-day plan.
+- Lessons open on the Rule instead of the Bridge, since you've seen the basics.
+- You can skip the check-in or retake it. Skipping changes nothing, and with the switch off you never see it.
+
+## Ten question types
+
+Multiple choice, number, short answer, table, journal entries, ordering, matching, code (Python that runs in the browser, with numpy and pandas), written, and flashcard. Numeric answers are computed by a script, not recalled from memory, and checked against any answer key in your materials.
+
+## What `build.py` refuses to build
+
+- a wrong option index or a missing solution
+- debits and credits that don't balance
+- blank table cells with no answer
+- computed question types not marked as computed or keyed
+- duplicate ids
+- a cheat sheet that can't fit its page at a readable size
+- a refresher course without check-in questions in every lesson topic
+
+It also warns about cheat-sheet characters the PDF can't print.
+
+## How the PDF fit is verified
+
+Text is measured with the standard Helvetica widths and no kerning, the same way it is drawn, so `sheetfit.py` and the player agree exactly. Their page counts were compared at all 33 text sizes, for one page and two, on a long symbol-heavy test sheet, and matched. Symbols come from an embedded subset of DejaVu Sans, so θ, ∞, ∫, ≤, f′ and x⁴ print as themselves, in the right place.
+
+## What's inside
+
+```text
+tutor/
+├── SKILL.md                  # the instructions Claude follows
+├── assets/player.html        # the fixed page template
+├── scripts/
+│   ├── build.py              # validates course.json, builds tutor.html
+│   ├── sheetfit.py           # Python port of the PDF layout
+│   └── pdf_metrics.json      # font metrics used by the port
+└── references/
+    ├── course-format.md      # every field and question type
+    ├── sources.md            # Canvas, LMS and textbook-site rules
+    └── edge-cases.md         # what to do when something is missing
+```
+
+## What the page loads
+
+The tutor page is a single file. It loads its fonts from Google Fonts, the PDF library (jsPDF) from cdnjs, and Python for code questions (Pyodide) from jsDelivr. Nothing you type is sent to them: your answers and progress stay in your browser.

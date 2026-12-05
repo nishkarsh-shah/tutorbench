@@ -1,0 +1,26 @@
+{
+  "name": "tutorbench",
+  "displayName": "Tutorbench",
+  "version": "1.0.0",
+  "description": "Turns your own course materials (review sheet, syllabus, slides, notes or just a course name) into a personal study tutor, published as a private Claude artifact: a day-by-day plan, lessons that start from what you already know, graded practice in your test's format, a weak-spots round built from your mistakes, and a printable A4 cheat sheet. Type /tutor or start a message with tutor: to begin.",
+  "author": {
+    "name": "Nishkarsh Shah"
+  },
+  "license": "MIT",
+  "keywords": [
+    "study",
+    "tutor",
+    "exam-prep",
+    "students",
+    "practice-questions",
+    "cheat-sheet",
+    "study-plan",
+    "education"
+  ],
+  "homepage": "https://github.com/nishkarsh-shah/tutorbench",
+  "repository": "https://github.com/nishkarsh-shah/tutorbench",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/nishkarsh-shah/tutorbench/blob/directory/plugin/README.md",
+  "privacyPolicyUrl": "https://github.com/nishkarsh-shah/tutorbench/blob/directory/plugin/PRIVACY.md",
+  "supportUrl": "https://github.com/nishkarsh-shah/tutorbench/issues"
+}
