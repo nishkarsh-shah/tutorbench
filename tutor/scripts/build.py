@@ -22,6 +22,8 @@ PACKAGES = {"numpy", "pandas", "scipy", "scikit-learn", "sympy", "statsmodels"} 
 CHECKS = {"code", "key", "source", "self"}
 COMPUTED = {"num", "table", "entries", "code"}
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+UNITS = {"page", "slide", "question", "image", "section"}  # how a source is cited: by page, slide, question number, image number or heading
+SPAN = re.compile(r"^\s*(\d+)\s*(?:[-–—]\s*(\d+))?\s*$")
 
 
 def is_num(v):
@@ -66,6 +68,7 @@ def check(course):
         for q in qs:
             check_q(q, tid, seen, E, W)
     refresher_checks(course, E, W)
+    source_checks(course, E, W)
     if course.get("sheetPages") not in (None, 1, 2):
         E("sheetPages must be 1 or 2")
     sheet = course.get("sheet", [])
@@ -112,6 +115,106 @@ def refresher_checks(course, E, W):
             E(f"topic {t.get('id')}: refresher courses need at least 2 questions with \"checkin\": true in every lesson topic (found {len(ci)})")
         elif all(q.get("type") == "mcq" for q in ci) and any(q.get("type") not in ("mcq", "written", "card") for q in qs):
             W(f"topic {t.get('id')}: every check-in question is multiple choice, so a lucky guess can skip the topic. Flag one of its other questions as a check-in too")
+
+
+def source_checks(course, E, W):
+    """Every question in a course built from materials says where it comes from: a ref to a source
+    (page, slide, question, image or section that exists) or a 'beyond' note saying it goes past them."""
+    srcs = course.get("sources") or []
+    if not isinstance(srcs, list):
+        return E("sources must be a list")
+    cited, ids = {}, set()
+    for s in srcs:
+        name = s.get("name") if isinstance(s, dict) else None
+        if not name:
+            E("every source needs a name")
+            continue
+        if "unit" not in s:
+            continue
+        sid, unit = s.get("id"), s.get("unit")
+        where = f"source '{name}'"
+        if not isinstance(sid, str) or not ID.match(sid):
+            E(f"{where}: needs an id (lowercase letters, digits and hyphens) so questions can cite it")
+        elif sid in ids:
+            E(f"{where}: duplicate source id '{sid}'")
+        ids.add(sid)
+        if unit not in UNITS:
+            E(f"{where}: unit must be one of {sorted(UNITS)}")
+            continue
+        if unit == "section":
+            secs = s.get("sections")
+            if not isinstance(secs, list) or not secs or not all(isinstance(x, str) and x.strip() for x in secs):
+                E(f"{where}: unit 'section' needs 'sections', the list of headings it has")
+                continue
+            if len({x.strip().lower() for x in secs}) != len(secs):
+                E(f"{where}: section names must be different from each other")
+        else:
+            first, last = s.get("first", 1), s.get("last")
+            if not isinstance(first, int) or not isinstance(last, int) or isinstance(first, bool) or isinstance(last, bool) or first < 0 or last < first:
+                E(f"{where}: unit '{unit}' needs 'last' (and 'first' if it doesn't start at 1), whole numbers with first <= last")
+                continue
+        if isinstance(sid, str):
+            cited[sid] = s
+    if srcs and not cited and not any(isinstance(s, dict) and "unit" in s for s in srcs):
+        W("sources have no 'unit', so questions can't show where they come from. Give each source an id, a unit and its range "
+          "(see 'Sources and references' in references/course-format.md), then a 'ref' on every question")
+    qs = [(t, q) for t in course.get("topics", []) for q in t.get("questions", [])]
+    beyond = 0
+    for t, q in qs:
+        where = f"question {q.get('id', '?')} ({t.get('id', '?')})"
+        ref, by = q.get("ref"), q.get("beyond")
+        if by is not None and (not isinstance(by, str) or not by.strip()):
+            E(f"{where}: beyond must be a short note, such as \"standard Calc 1: your files don't cover related rates\"")
+            continue
+        if not cited:
+            if ref is not None or by is not None:
+                E(f"{where}: has 'ref' or 'beyond', but no source has a unit, so there is nothing to cite. Add id, unit and range to the sources")
+            continue
+        if ref is None and by is None:
+            E(f"{where}: say where this comes from: 'ref' to the page, slide, question, image or section it uses, "
+              "or 'beyond' if your materials don't cover it")
+            continue
+        if ref is not None and by is not None:
+            E(f"{where}: use 'ref' or 'beyond', not both")
+            continue
+        if by is not None:
+            beyond += 1
+            if len(by) > 140:
+                W(f"{where}: keep 'beyond' short (one line)")
+            continue
+        refs = ref if isinstance(ref, list) else [ref]
+        if not refs:
+            E(f"{where}: ref is empty")
+        for r in refs:
+            if not isinstance(r, dict) or "src" not in r or "at" not in r:
+                E(f"{where}: each ref needs 'src' (a source id) and 'at' (where in it)")
+                continue
+            if r.get("note") is not None and not isinstance(r["note"], str):
+                E(f"{where}: a ref's note must be text")
+            s = cited.get(r["src"])
+            if not s:
+                E(f"{where}: ref cites '{r['src']}', which is not a source id with a unit")
+                continue
+            at = r["at"]
+            if s["unit"] == "section":
+                names = {x.strip().lower() for x in s["sections"]}
+                if not isinstance(at, str) or at.strip().lower() not in names:
+                    E(f"{where}: '{at}' is not one of the sections listed for '{s['name']}'")
+                continue
+            m = SPAN.match(str(at)) if isinstance(at, (int, str)) and not isinstance(at, bool) else None
+            if not m:
+                E(f"{where}: 'at' for '{s['name']}' must be a {s['unit']} number or a range like 8-10")
+                continue
+            a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+            lo, hi = s.get("first", 1), s["last"]
+            if b < a:
+                E(f"{where}: range {at} runs backwards")
+            elif a < lo or b > hi:
+                E(f"{where}: {s['unit']}{'s' if b > a else ''} {a}{f'-{b}' if b > a else ''} {'are' if b > a else 'is'} outside '{s['name']}', which runs from {lo} to {hi}")
+    if cited and qs and beyond > len(qs) / 3:
+        W(f"{beyond} of {len(qs)} questions go beyond the materials. Base more of them on what the student shared, "
+          "or check that the sources list is complete")
+    return beyond if cited else None
 
 
 FIT = {}
@@ -285,6 +388,9 @@ def main():
     nq = sum(len(t.get("questions", [])) for t in course["topics"])
     print(f"Built {sys.argv[2]}: {len(course['topics'])} topics, {nq} questions, {len(warns)} warnings.")
     print(f"Mode: {course.get('mode', 'exam')}{', refresher' if course.get('refresher') else ''}.")
+    if any(isinstance(s, dict) and s.get("unit") for s in course.get("sources") or []):
+        nb = sum(1 for t in course["topics"] for q in t.get("questions", []) if q.get("beyond"))
+        print(f"Sources: {nq - nb} questions cite the materials, {nb} marked as going beyond them.")
     if course.get("refresher"):
         nci = sum(1 for t in course["topics"] for q in t.get("questions", []) if q.get("checkin"))
         print(f"Check-in: {nci} questions.")
