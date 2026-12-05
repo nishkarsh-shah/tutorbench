@@ -4,6 +4,7 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 
 ## Contents
 - Course fields
+- Sources and references
 - Topic fields
 - Text formatting
 - Question types (mcq, num, short, table, entries, order, match, code, written, card)
@@ -21,7 +22,8 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
   "testDate": "2026-10-14",
   "busyDays": ["2026-10-11"],
   "format": ["calculations", "multiple choice", "short written answers"],
-  "sources": [{"name": "Midterm review.pdf", "note": "Instructor review, 12 questions"}],
+  "sources": [{"id": "review", "name": "Midterm review", "unit": "question", "last": 12, "note": "Instructor review, with key"},
+              {"id": "l5", "name": "Lecture 5 slides", "unit": "slide", "last": 28}],
   "flags": ["The syllabus says the midterm covers Ch 1–5, but the review sheet stops at Ch 4."],
   "topics": [ ... ],
   "sheetPages": 1,
@@ -40,12 +42,53 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 | `testDate` | no | `YYYY-MM-DD`. Turns on the countdown and the day-by-day plan. |
 | `busyDays` | no | Dates the plan skips. |
 | `format` | no | How the student will be tested, as detected from their materials. |
-| `sources` | no | What the course was built from. |
+| `sources` | no | What the course was built from. With an `id`, `unit` and range, questions can cite them: see "Sources and references". Leave it out when the student shared no materials. |
 | `flags` | no | Contradictions or doubts in the materials. Shown at the top of the plan as "Check with your instructor." |
 | `topics` | yes | In teaching order. |
 | `sheet` | recommended | Cheat-sheet sections. See "Cheat sheet" below. |
 | `sheetPages` | no | `1` or `2`: how many A4 pages the class allows for a cheat sheet, if the materials say. Sets the default for the page toggle (1 if unset). |
 | `checklist` | no | Final-run checklist. A sensible default is used if missing. |
+
+## Sources and references
+
+When the student shares materials, list each one in `sources` and give every question a `ref` (where in the materials the rule or fact it tests is taught) or a `beyond` note (it uses something the materials don't cover). The student sees one line under the feedback after answering, such as "Source: **Lecture 5 slides** · slides 8–10", and can open the file to check. `build.py` refuses a question with neither, a `ref` to an unknown source, or a page, slide, question or image number outside the source's range.
+
+```json
+"sources": [
+  {"id": "ch3",   "name": "Textbook ch. 3",     "unit": "page",     "first": 112, "last": 148},
+  {"id": "l5",    "name": "Lecture 5 slides",   "unit": "slide",    "last": 28},
+  {"id": "pt",    "name": "Practice test 2025", "unit": "question", "last": 8, "note": "With answer key"},
+  {"id": "notes", "name": "Your pasted notes",  "unit": "section",  "sections": ["Chain rule", "Related rates"]},
+  {"id": "img",   "name": "Your images",        "unit": "image",    "last": 4},
+  {"id": "syl",   "name": "Syllabus", "note": "Topic list only"}
+]
+```
+
+| Material | `unit` | Range |
+|---|---|---|
+| PDF, scan, textbook chapter | `page` | `first` and `last`: the page numbers printed on the pages, so a chapter that runs pp. 112–148 is `first: 112, last: 148`. Use the PDF's own page count only when no numbers are printed. |
+| Slide deck | `slide` | `last`: the number of slides |
+| Practice test, review sheet, problem set | `question` | `last`: the number of questions (or problems) |
+| Screenshots and photos | `image` | `last`: how many, numbered in the order the student shared them |
+| Pasted text, notes, course site pages | `section` | `sections`: the headings as written. Without headings, use the first few words of each part, so the student can find it with Ctrl+F |
+
+`first` defaults to 1. A source with no `unit` (a syllabus that only lists topics) is shown in the plan but can't be cited.
+
+On a question:
+
+```json
+"ref": {"src": "l5", "at": "8-10"}
+"ref": [{"src": "pt", "at": 6}, {"src": "l5", "at": 14}]
+"ref": {"src": "img", "at": 2, "note": "whiteboard photo of the product rule"}
+"ref": {"src": "notes", "at": "Related rates"}
+"beyond": "standard Calc 1: your files don't cover linear approximation"
+```
+
+- `ref`: one reference or a list. `at` is a number, a range like `"8-10"`, or for `section` sources a heading from `sections`. `note` (optional) is a few words that help find it, mostly for images.
+- `ref` points to where the method or fact is taught, not where the question came from: a new question with new numbers still cites the slide that teaches the method. Questions copied from a past test cite its question number.
+- `beyond`: one short line saying what the question relies on instead. Use it honestly; it is better than a reference you are not sure of. `build.py` warns when more than a third of questions are `beyond`.
+- Use `ref` or `beyond`, never both. Variants share their question's `ref`.
+- With no `sources` that have a `unit` (no materials), leave both out.
 
 ## Topic
 
