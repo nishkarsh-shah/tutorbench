@@ -11,11 +11,11 @@
 ![Dependencies](https://img.shields.io/badge/dependencies-none-2ea44f)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-<a href="docs/tutorbench-demo.mp4"><img src="docs/demo-poster.png" alt="Play the Tutorbench demo video" width="760"></a>
-
-<sub>▶ <a href="docs/tutorbench-demo.mp4">Watch the demo (42 seconds)</a> · The demo and screenshots use a small test course.</sub>
-
 </div>
+
+https://github.com/user-attachments/assets/e3b4715d-cb5d-4e77-93d5-058e20d83c7f
+
+<p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
 ## What it does
 
