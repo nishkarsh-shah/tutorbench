@@ -6,7 +6,7 @@ For installing Tutorbench in Claude Code from the terminal instead of uploading 
 
 ## Claude Code
 
-A plugin or upload from Claude chat only syncs to Claude Code when you sign in with a Claude account, not with an API key or a cloud provider login. Use one of these routes instead.
+A skill you upload in Claude chat reaches Claude Code only when you sign in with your Claude account, not with an API key or a cloud provider login. In that case, use one of these routes instead.
 
 **Stay up to date with the repo** (Mac or Linux, needs git). Clone once and link the skill folder:
 
@@ -35,4 +35,4 @@ Invoke-WebRequest https://github.com/nishkarsh-shah/tutorbench/releases/latest/d
 Expand-Archive "$env:TEMP\tutor.zip" -DestinationPath "$HOME\.claude\skills" -Force
 ```
 
-**Note:** pick one route. If you also sync from Claude chat and install locally, Tutorbench can show up twice. To switch routes, remove the old copy first: `rm -rf ~/.claude/skills/tutor`
+**Note:** pick one route. If you also upload the skill in Claude chat and install it here, Tutorbench can show up twice. To switch routes, remove the old copy first: `rm -rf ~/.claude/skills/tutor` (and `rm -rf ~/tutorbench` if you used the git route).
