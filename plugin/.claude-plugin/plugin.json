@@ -1,7 +1,7 @@
 {
   "name": "tutorbench",
   "displayName": "Tutorbench",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Turns your own course materials (review sheet, syllabus, slides, notes or just a course name) into a personal study tutor, published as a private Claude artifact: a day-by-day plan, lessons that start from what you already know, graded practice in your test's format, a weak-spots round built from your mistakes, and a printable A4 cheat sheet. Type /tutor or start a message with tutor: to begin.",
   "author": {
     "name": "Nishkarsh Shah"
