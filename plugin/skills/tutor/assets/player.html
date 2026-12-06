@@ -103,7 +103,7 @@ a.row:hover .rt{text-decoration:underline;text-underline-offset:3px}
 .prose code,.q code{font:15px var(--mono);background:var(--well);border:1px solid var(--line);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
 .prose pre{font:15px/1.5 var(--mono);background:var(--well);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
 .prose blockquote{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);color:var(--ink)}
-.tw{overflow-x:auto;margin:0 0 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.tw{overflow-x:auto;max-width:100%;width:fit-content;margin:0 0 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
 table{border-collapse:collapse;font-size:15px;min-width:100%}
 th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:0}
@@ -299,11 +299,13 @@ function blocks(src){
   return out;
 }
 const isN = c => /^[-−(]?[$€£]?[\d,.]+%?\)?$/.test(c);
+/* a column is numeric when every filled body cell is a number; its header and cells then align right together */
+const numCols = (rows, f = c => c) => (rows[0]||[]).map((_,i) => { const v = rows.slice(1).map(r => f(r[i]||'').trim()).filter(Boolean); return v.length>0 && v.every(isN); });
 function md(src){
   return blocks(src).map(b => b.t==='pre' ? '<pre>'+esc(b.text)+'</pre>'
     : b.t==='ul' ? '<ul>'+b.items.map(i=>'<li>'+inl(i)+'</li>').join('')+'</ul>'
     : b.t==='ol' ? '<ol>'+b.items.map(i=>'<li>'+inl(i)+'</li>').join('')+'</ol>'
-    : b.t==='table' ? '<div class="tw"><table><thead><tr>'+b.rows[0].map(c=>'<th>'+inl(c)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.slice(1).map(r=>'<tr>'+r.map(c=>'<td'+(isN(c)?' class="n"':'')+'>'+inl(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+    : b.t==='table' ? (nc => '<div class="tw"><table><thead><tr>'+b.rows[0].map((c,i)=>'<th'+(nc[i]?' class="n"':'')+'>'+inl(c)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.slice(1).map(r=>'<tr>'+r.map((c,i)=>'<td'+(nc[i]?' class="n"':'')+'>'+inl(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')(numCols(b.rows))
     : b.t==='quote' ? '<blockquote>'+inl(b.text)+'</blockquote>'
     : '<p>'+b.lines.map(inl).join('<br>')+'</p>').join('');
 }
@@ -609,6 +611,7 @@ function drawSheet(secs, pt){
     const ws = sum <= CW ? capW.map((v,i) => i===0 ? v + (CW-sum) : v) : capW.map(v => v*CW/sum);
     const maxLines = Math.max(1, Math.floor((BOT - M - 2*pad) / lh(p)));
     const cellLines = (r, ri) => ws.map((w,c) => { const t=r[c]||''; return wrap(t, w-2*pad, p, ri===0).slice(0, maxLines); });
+    const nc = numCols(rows, plain);
     const drawRow = (r, ri) => {
       const cl = cellLines(r, ri); const hgt = Math.max(...cl.map(l=>l.length)) * lh(p) + 2*pad;
       const moved = y + hgt > BOT && y > top + 0.01; need(hgt);
@@ -616,7 +619,7 @@ function drawSheet(secs, pt){
       let x = X();
       if (ri===0) { doc.setFillColor(236,237,242); doc.rect(x, y, CW, hgt, 'F'); }
       doc.setDrawColor(200,201,208); doc.setLineWidth(0.15); doc.line(x, y+hgt, x+CW, y+hgt);
-      cl.forEach((lines, c) => { const yy=y; const num = ri>0 && isN(plain(r[c]||'')); y = yy + pad; for (const L of lines){ put(L, x+pad, p, num?'right':'left', ws[c]-2*pad); y+=lh(p); } y = yy; x+=ws[c]; });
+      cl.forEach((lines, c) => { const yy=y; const num = nc[c]; y = yy + pad; for (const L of lines){ put(L, x+pad, p, num?'right':'left', ws[c]-2*pad); y+=lh(p); } y = yy; x+=ws[c]; });
       y += hgt;
     };
     need(lh(p)*2 + 4*pad);

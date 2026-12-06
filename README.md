@@ -19,32 +19,36 @@ https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 
 <p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
+<br>
+
 ## What you get
 
-Type `/tutor` in Claude, share what you have for a course (review sheet, slides, notes, a Canvas course, or just its name), and get a private study page with:
+Type `/tutor` in Claude, share your course materials (or just the course name), and get a private study page with:
 
-- a **day-by-day study plan** up to your test that skips your busy days
-- **lessons** for every topic: Bridge → Rule → Example → Practice
-- **graded practice** in your test's own format, with hints and fresh numbers
-- **sources you can check**: when you share materials, every answer shows the slide, page or question it's based on, or says when it goes beyond them
-- a **Weak spots** review round of the questions you missed, plus the common traps
-- a **quick check-in** if you've studied it before, so the plan skips what you still know
-- a **cheat sheet** you can download as a real A4 PDF, in one page or two
+- **Study plan:** day by day up to your test, around your busy days
+- **Lessons:** Bridge → Rule → Example → Practice for every topic
+- **Practice:** graded, in your test's own format, with hints
+- **Sources:** every answer shows the page, slide or question it came from
+- **Weak spots:** a review round of the questions you missed
+- **Cheat sheet:** a one- or two-page A4 PDF
 
 No server, no accounts, no cost beyond your Claude plan.
+
+<p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
 ## The Bridge: built for people new to the subject
 
 <table>
 <tr>
-<td width="46%">
+<td>
+
+<picture><source media="(min-width: 768px)" srcset="docs/bridge.png"><img src="docs/blank-wide.png" align="right" width="55%" alt="A Tutorbench lesson open on its Bridge: a calculus limit explained as reading a gauge"></picture><picture><source media="(max-width: 767px)" srcset="docs/bridge.png"><img src="docs/blank.png" align="right" alt=""></picture>
 
 Most study tools assume you already speak the subject's language. Tutorbench starts from yours. Every topic opens with a **Bridge**: a short paragraph that ties the new idea to something you already know, before the Rule, Example and Practice.
 
 <sub>**Engineer taking accounting** → conservation and balance<br>**Cook taking statistics** → recipes and ratios<br>**Nursing student weak at chemistry** → plain everyday language</sub>
 
 </td>
-<td width="54%"><img src="docs/bridge.png" alt="A Tutorbench lesson open on its Bridge: a calculus limit explained as reading a gauge"></td>
 </tr>
 </table>
 
@@ -54,13 +58,12 @@ You describe your background in your own words in the first popup. If there is n
 
 ## Install
 
-<p align="center"><img src="docs/install-steps.png" alt="Install in three steps: download, add to Claude, type /tutor" width="520"></p>
+<p align="center"><img src="docs/install-steps.png" alt="Install in three steps: download, add to Claude under Plugins, type /tutor" width="520"></p>
 
 <a href="https://github.com/nishkarsh-shah/tutorbench/releases/latest/download/tutor.zip"><img src="docs/download.svg" alt="Tutorbench skill: download zip" width="100%"></a>
 
-1. **Download** `tutor.zip` above. Don't unzip it.
-2. **Add it to Claude:** in **Settings → Capabilities**, turn on **Create and edit files**. Then go to **Settings → Plugins → Browse plugins**, click **Add**, choose **Upload plugin** and pick the zip.
-3. **Start a new chat** and type `/tutor`. Claude asks for your materials and a few quick questions, then sends you a link to your tutor.
+1. **Download** the zip above, then in **Settings → Capabilities**, turn on **Create and edit files**.
+2. In the sidebar, open **Plugins**, choose **Add → Upload plugin** and pick the zip.
 
 ### Using Claude Code
 
@@ -68,6 +71,8 @@ You describe your background in your own words in the first popup. If there is n
 - **Using an API key, or want it without Claude chat:** use the [terminal install](docs/terminal-install.md).
 
 Stuck? See the fixes under [Good to know](#good-to-know).
+
+<p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
 ## Ways to start
 
@@ -107,11 +112,15 @@ Later, `tutor add: <new files or notes>` extends the same course, and `tutor hel
 > [!NOTE]
 > **Studied it before?** Say so and either mode starts with a short check-in on the Plan page. Topics you still know drop out of your plan. Skip it and nothing changes. [More on the check-in](docs/how-it-works.md#the-refresher-check-in)
 
+<p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
+
 ## Screens
 
 <img src="docs/screens.png" alt="Learn and Practice tabs on a phone, and the downloaded A4 cheat sheet" width="100%">
 
 The page works on phones too, and the cheat sheet downloads as a real A4 PDF with proper symbols.
+
+<p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
 ## Why not just prompt Claude?
 
@@ -142,7 +151,7 @@ Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the ch
 | Problem | Fix |
 |---|---|
 | `/tutor` isn't recognised | Start a **new** chat. Skills load when a chat begins. |
-| No upload option under Plugins | Turn on **Create and edit files** in Settings → Capabilities first. On Team and Enterprise plans an admin may need to allow plugins first. |
+| Upload doesn't work, or Tutor doesn't show under Plugins | Turn on **Create and edit files** in Settings → Capabilities first. On Team and Enterprise plans, an admin may need to allow skills first. |
 | Upload says the file is invalid | Upload the zip itself, not a folder or an unzipped copy. |
 | The page can't read my Canvas or textbook site | That needs the Claude in Chrome extension. Without it, attach your files or paste the text instead; both work. |
 | The PDF download does nothing | Open the tutor link in a normal browser tab and try again. |
@@ -150,14 +159,12 @@ Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the ch
 
 </details>
 
+<p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
+
 ## Privacy
 
 Your materials are used only to build your tutor, inside your own Claude chat. The tutor is published as a Claude artifact that stays private to you unless you share it. Your answers and progress are saved only in your browser. The page loads fonts and two open-source libraries from public CDNs, and nothing you type is sent to them. Details: [privacy policy](https://github.com/nishkarsh-shah/tutorbench/blob/directory/plugin/PRIVACY.md).
 
-## Credits
+## Credits and licence
 
-Built by Nishkarsh Shah with Claude.
-
-## Licence
-
-MIT. See [LICENSE](LICENSE). The bundled symbol font is a subset of DejaVu Sans under its own free licence ([`tutor/LICENSE-fonts.txt`](tutor/LICENSE-fonts.txt)).
+Built by Nishkarsh Shah with Claude. MIT, see [LICENSE](LICENSE). The bundled symbol font is a subset of DejaVu Sans under its own free licence ([DejaVu licence](tutor/LICENSE-fonts.txt)).
