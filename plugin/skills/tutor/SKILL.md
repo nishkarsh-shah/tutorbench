@@ -1,6 +1,6 @@
 ---
 name: tutor
-description: "Builds a personal study tutor for one student from their own course materials and publishes it as a Claude artifact: study plan, lessons, graded practice in the test's own format, a weak-spots round built from their mistakes, and a printable cheat sheet. Runs ONLY when the user types /tutor or starts a message with tutor: (any capitalisation, e.g. tutor: calc 1 midterm friday). It is a large job, so do NOT start it for ordinary study help: explaining a topic, answering a question, checking homework or making a few practice questions are done directly without this skill. If someone seems to want a full tutor but did not use the command, answer normally and add one line: type /tutor to build a full tutor."
+description: "Builds a personal study tutor for one student from their own course materials and publishes it as a Claude artifact: study plan, lessons, graded practice in the test's own format, a weak-spots round built from their mistakes, and a printable cheat sheet. Runs ONLY when the user types /tutor, starts a message with tutor: (any capitalisation, e.g. tutor: calc 1 midterm friday), or sends just tutor help. It is a large job, so do NOT start it for ordinary study help: explaining a topic, answering a question, checking homework or making a few practice questions are done directly without this skill. If someone seems to want a full tutor but did not use the command, answer normally and add one line: type /tutor to build a full tutor."
 ---
 
 # Tutorbench
@@ -204,6 +204,7 @@ Tell the student, briefly:
 - the link,
 - what's in it (topics, how many questions, the format it practises),
 - exam mode: anything flagged for them to check with their instructor,
+- if the course has `code` questions: one line saying Python can't run inside Claude's viewer, so they should practise in their browser from the start, and share `tutor.html` as a file they can download and open (if you can't share files, tell them: Share → Export → HTML). Progress stays in the browser they use, so starting there keeps it in one place,
 - what to do first (exam: open Plan and start today's first topic; the plan spreads the topics over the days left, skips busy days, and saves the last day for the Weak spots tab on its own. Learn: open Learn and start with the first topic; the home page keeps a Continue button. Refresher: start with the check-in card at the top of Plan; it takes a few minutes and trims the plan to what they've forgotten).
 
 Save the course file as `course.json` next to `tutor.html` and tell the student where it is, so `tutor add` can extend the same course later. Progress is saved in their browser only. If they come back with new materials or a later test, update the same course file and republish to the same artifact.

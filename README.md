@@ -97,7 +97,7 @@ tutor: Learn AI and data basics from scratch. No test. I know a little Python. A
 
 Mention it if you've studied the subject before. [Why each part matters](docs/how-it-works.md#what-to-tell-it)
 
-Later, `tutor add: <new files or notes>` extends the same course, and `tutor help` lists the options.
+Later, `tutor add: <new files or notes>` extends the same course, `tutor update` checks for a newer Tutorbench, and `tutor help` lists the options.
 
 <p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
@@ -165,7 +165,7 @@ Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the ch
 
 ## Privacy
 
-Your materials are used only to build your tutor, inside your own Claude chat. The tutor is published as a Claude artifact that stays private to you unless you share it. Your answers and progress are saved only in your browser. The page loads fonts and two open-source libraries from public CDNs, and nothing you type is sent to them. Details: [privacy policy](https://github.com/nishkarsh-shah/tutorbench/blob/directory/plugin/PRIVACY.md).
+Your materials are used only to build your tutor, inside your own Claude chat. The tutor is published as a Claude artifact that stays private to you unless you share it. Your answers and progress are saved only in your browser. After building, Claude checks GitHub's public release list once for a newer Tutorbench, sending nothing about you or your course. The page loads fonts and two open-source libraries from public CDNs, and nothing you type is sent to them. Details: [privacy policy](https://github.com/nishkarsh-shah/tutorbench/blob/directory/plugin/PRIVACY.md).
 
 ## Credits and licence
 
