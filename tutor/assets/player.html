@@ -196,6 +196,8 @@ textarea.code{font:15px/1.5 var(--mono);min-height:180px;tab-size:4}
 .rub{display:grid;gap:8px;margin:12px 0}
 .rub label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .rub input,.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--cy);flex:none}
+.prose p.part{position:relative;padding-left:2.1em;margin:0 0 12px}.prose p.part>i{position:absolute;left:0;font-style:normal;font-weight:600;color:var(--mute)}
+.prose p.part:last-child{margin-bottom:0}
 pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var(--mute)}
 .res{margin:12px 0 0}.res .tw{margin:6px 0 0}.res table{font:13px/1.45 var(--mono)}.res th{font:600 12px/1.4 var(--mono)}.res td{white-space:nowrap}.res .nul{color:var(--mute);font-style:italic}
 .res>p{margin:0;color:var(--mute);font-size:14px}.sqlrun{margin-top:14px}.sqlrun:empty{display:none}
@@ -222,6 +224,8 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .sheetbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 8px}.sheetbar .status{margin:0}
 
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* long file names in lists wrap instead of widening the page */
+.row>div{min-width:0}.row .rt,.sec .panel .rt{overflow-wrap:anywhere}
 .ibtn{width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--mute);font:600 13px var(--disp);cursor:pointer;display:inline-grid;place-items:center;padding:0;box-shadow:var(--hi)}
 .ibtn:hover{color:var(--ink)}
 /* Wide layout: the rail has no i, so keep one fixed top right. main gets extra right padding so the sticky layer tabs never run under it. */
@@ -246,6 +250,7 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .top .tl svg{width:22px;height:22px;flex:none}
 .top b{font:600 16px/1.3 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .tt span{color:var(--mute);font-size:13px;white-space:nowrap}
+.top .tt>div:last-child{flex:none}
 .top .nav{flex-direction:row;overflow-x:auto;gap:4px;padding:8px 0 10px;scrollbar-width:none}
 .top .nav a{flex:none;padding:7px 13px;min-height:38px;font-size:15px}
 .top .nav small{display:none}
@@ -320,7 +325,8 @@ function blocks(src){
   if (Array.isArray(src)) src = src.join('\n\n');
   const out=[];
   const parts=[]; for (const c of String(src).replace(/\r/g,'').split(/\n{2,}/)){ const last=parts[parts.length-1]; if (last!==undefined && /^```/.test(last) && (last.match(/^```/gm)||[]).length%2) parts[parts.length-1]=last+'\n\n'+c; else parts.push(c); }
-  for (const b of parts){
+  for (const raw of parts){
+    const b=raw.replace(/^\n+|\s+$/g,'');  // a stray newline must not stop a table or list being read as one
     const L=b.split('\n');
     if (!b.trim()) continue;
     if (b.startsWith('```')) out.push({t:'pre', text:b.replace(/^```\w*\n?/,'').replace(/\n?```$/,'')});
@@ -336,14 +342,23 @@ function blocks(src){
 const isN = c => /^[-−(]?[$€£]?[\d,.]+%?\)?$/.test(c);
 /* a column is numeric when every filled body cell is a number; its header and cells then align right together */
 const numCols = (rows, f = c => c) => (rows[0]||[]).map((_,i) => { const v = rows.slice(1).map(r => f(r[i]||'').trim()).filter(Boolean); return v.length>0 && v.every(isN); });
-function md(src){
-  return blocks(src).map(b => b.t==='pre' ? '<pre>'+esc(b.text)+'</pre>'
+/* Question text: lettered parts written as one paragraph, "(a) … (b) …", each get their own. Only letters in sequence count, so "(a)" mentioned alone stays put. */
+const PART = /(^|[.;:?!]["'’”)]?\s+)\(([a-h])\)(?=\s)/g;
+function parts(text){
+  const m=[...text.matchAll(PART)].map(x=>({at:x.index+x[1].length, c:x[2].charCodeAt(0)}));
+  const cuts=m.filter((x,i)=>(m[i+1] && m[i+1].c===x.c+1) || (m[i-1] && x.c===m[i-1].c+1)).map(x=>x.at).filter(a=>a>0);
+  return [0,...cuts].map((a,i)=>text.slice(a, cuts[i] ?? text.length).trim()).filter(Boolean);
+}
+const mdq = src => mdB(blocks(src).flatMap(b => b.t==='p' ? parts(b.lines.join('\n')).map(t=>{ const m=t.match(/^\(([a-h])\)\s+/); return {t:'p', label:m&&m[1], lines:(m?t.slice(m[0].length):t).split('\n')}; }) : [b]));
+const md = src => mdB(blocks(src));
+function mdB(list){
+  return list.map(b => b.t==='pre' ? '<pre>'+esc(b.text)+'</pre>'
     : b.t==='ul' ? '<ul>'+b.items.map(i=>'<li>'+inl(i)+'</li>').join('')+'</ul>'
     : b.t==='ol' ? '<ol>'+b.items.map(i=>'<li>'+inl(i)+'</li>').join('')+'</ol>'
     : b.t==='table' ? (nc => '<div class="tw"><table><thead><tr>'+b.rows[0].map((c,i)=>'<th'+(nc[i]?' class="n"':'')+'>'+inl(c)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.slice(1).map(r=>'<tr>'+r.map((c,i)=>'<td'+(nc[i]?' class="n"':'')+'>'+inl(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')(numCols(b.rows))
     : b.t==='quote' ? '<blockquote>'+inl(b.text)+'</blockquote>'
     : b.t==='math' ? '<div class="math">'+b.lines.map(l=>'<div>'+inl(l)+'</div>').join('')+'</div>'
-    : '<p>'+b.lines.map(inl).join('<br>')+'</p>').join('');
+    : (b.label ? '<p class="part"><i>('+b.label+')</i>' : '<p>')+b.lines.map(inl).join('<br>')+'</p>').join('');
 }
 
 /* ---------- course helpers ---------- */
@@ -459,7 +474,7 @@ function qHTML_(q0, opt={}){
     default: body = `<p class="muted">This question type (${esc(q.type)}) isn’t supported by this player.</p>`;
   }
   const hints = (q.hints||[]).slice(0, HINT[q.id]||0).map((h,i)=>`<div class="hint"><b>Hint ${i+1}</b>${inl(h)}</div>`).join('');
-  return `<div class="q${opt.big?' big':''}" id="q-${id}" data-big="${opt.big?1:''}" data-ctx="${opt.ctx?1:''}" data-label="${esc(opt.label??'')}"${opt.ci?' data-ci="1"':''}>${head}${setup}<div class="qp prose">${md(q.type==='card'?'':q.prompt)}</div>${body}<div id="hn-${id}">${hints}</div><div id="fb-${id}"></div></div>`;
+  return `<div class="q${opt.big?' big':''}" id="q-${id}" data-big="${opt.big?1:''}" data-ctx="${opt.ctx?1:''}" data-label="${esc(opt.label??'')}"${opt.ci?' data-ci="1"':''}>${head}${setup}<div class="qp prose">${mdq(q.type==='card'?'':q.prompt)}</div>${body}<div id="hn-${id}">${hints}</div><div id="fb-${id}"></div></div>`;
 }
 function acts(q, label='Check'){
   if (RCI) return label ? `<div class="acts"><button class="btn" data-act="check" data-q="${esc(q.id)}">${label}</button></div>` : '';
@@ -504,7 +519,7 @@ function feedback(q, ok, msg, showSol=true, graded=true){
   const el = document.getElementById('fb-'+q.id); if(!el) return;
   const s = q.type==='sql' ? '```sql\n'+String(q.answer||'').trim()+'\n```'+(q.solution?'\n\n'+q.solution:'') : (q.solution||q.explain);
   if (showSol && s) SHOWN[q.id] = true;
-  el.innerHTML = `<div class="fb ${ok===null?'info':ok?'ok':'bad'}"><b>${ok===null?'Solution':ok?'Correct':'Not yet'}</b>${msg?`<div class="prose">${md(msg)}</div>`:''}${showSol&&s?`<div class="sol prose">${md(s)}</div>`:''}${graded?srcHTML(q):''}${graded||ok===null?`<button class="btn link retry" data-act="retry" data-q="${esc(q.id)}">Try again</button>`:''}</div>`;
+  el.innerHTML = `<div class="fb ${ok===null?'info':ok?'ok':'bad'}"><b>${ok===null?'Solution':ok?'Correct':'Not yet'}</b>${msg?`<div class="prose">${md(msg)}</div>`:''}${showSol&&s?`<div class="sol prose">${mdq(s)}</div>`:''}${graded?srcHTML(q):''}${graded||ok===null?`<button class="btn link retry" data-act="retry" data-q="${esc(q.id)}">Try again</button>`:''}</div>`;
 }
 function grade(q0){
   const q = live(q0); const id=q.id;
@@ -553,7 +568,7 @@ function grade(q0){
   if (q.type==='code') return runCode(q);
   if (q.type==='sql') return checkSQL(q);
   if (q.type==='written'){
-    document.getElementById('fb-'+id).innerHTML=`<div class="fb info"><b>Model answer</b><div class="prose">${md(q.model)}</div>${q.rubric&&q.rubric.length?`<div class="sol"><p class="muted" style="margin:0 0 6px">Tick each point your answer covers:</p><div class="rub">${q.rubric.map((r,i)=>`<label><input type="checkbox" id="rb-${esc(id)}-${i}"> <span>${inl(r)}</span></label>`).join('')}</div></div>`:''}<div class="acts"><button class="btn" data-act="selfgrade" data-q="${esc(id)}">Save my mark</button></div>${srcHTML(q)}</div>`;
+    document.getElementById('fb-'+id).innerHTML=`<div class="fb info"><b>Model answer</b><div class="prose">${mdq(q.model)}</div>${q.rubric&&q.rubric.length?`<div class="sol"><p class="muted" style="margin:0 0 6px">Tick each point your answer covers:</p><div class="rub">${q.rubric.map((r,i)=>`<label><input type="checkbox" id="rb-${esc(id)}-${i}"> <span>${inl(r)}</span></label>`).join('')}</div></div>`:''}<div class="acts"><button class="btn" data-act="selfgrade" data-q="${esc(id)}">Save my mark</button></div>${srcHTML(q)}</div>`;
   }
 }
 function selfgrade(q){
@@ -823,7 +838,7 @@ const slug = s => (s||'tutor').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-
 function aboutHTML(){
   const exam = !LEARN;
   return `<div class="dlg about"><div role="dialog" aria-modal="true" aria-labelledby="abT">
-    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.3</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
+    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.3.1</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
     <div class="ab-sec"><h4>Your progress</h4>
       <p>Saved in this browser only. Download a copy to keep it safe or to move to another device.</p>
       <div class="acts"><button class="btn ghost" data-act="pexport">Download progress</button><button class="btn ghost" data-act="pimport">Restore from file</button><button class="btn ghost" data-act="reset">Reset</button></div>

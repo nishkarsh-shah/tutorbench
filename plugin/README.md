@@ -10,7 +10,7 @@ Type `/tutor`, share what you have for a course (a review sheet, syllabus, slide
 - **lessons** for each topic: Bridge (links the idea to something you already know), Rule, worked Example, then Practice, with a graph or diagram only where words aren't enough
 - **graded practice** in your test's own format: multiple choice, numbers, tables, journal entries, ordering, matching, short and written answers, flashcards, and Python and SQL that run and are checked in the page (other languages are practised with short and written questions)
 - a **Weak spots** round built from the questions you got wrong
-- a **cheat sheet** you can download as a one- or two-page A4 PDF
+- a **cheat sheet** you can download as a one- or two-page A4 PDF, or get on its own with `tutor sheet: 1p`
 
 Numeric answers are computed by a script, not recalled from memory, and a build check refuses a course with a wrong answer key or a cheat sheet that won't fit its page.
 
@@ -49,7 +49,7 @@ Later, `tutor add: <new files or notes>` extends the same course and keeps your 
 
 - Claude reads the files, text and links you give it.
 - If you name a course website (such as Canvas) and you have the Claude in Chrome extension, Claude reads that site in your own browser, with your sign-in, **read-only**: it never submits anything, never starts a quiz and never types a password. Without the extension it asks you for files instead.
-- It runs two Python scripts from this plugin, `scripts/build.py` and `scripts/sheetfit.py`, which check the course and put it into the page template. They use only the Python standard library and make no network requests.
+- It runs Python scripts from this plugin: `scripts/build.py` and `scripts/sheetfit.py` check the course and put it into the page template, and `scripts/sheetpdf.py` draws the cheat sheet PDF for `tutor sheet:`. They use only the Python standard library and make no network requests.
 - It publishes the finished page as a private artifact in your Claude account.
 
 **When you use the tutor page:**

@@ -88,13 +88,23 @@ tutor/
 ├── scripts/
 │   ├── build.py              # validates course.json, builds tutor.html
 │   ├── sheetfit.py           # Python port of the PDF layout
+│   ├── sheetpdf.py           # draws that layout as a PDF, for tutor sheet:
 │   ├── update_check.py       # one check for a newer Tutorbench
 │   └── pdf_metrics.json      # font metrics used by the port
-└── references/
-    ├── course-format.md      # every field and question type
+└── references/             # read only when a build needs them
+    ├── course-format.md      # course fields and the common question types
+    ├── code.md               # Python code questions
+    ├── sql.md                # SQL courses and questions
+    ├── visuals.md            # when and how to add a graph or diagram
+    ├── refresher.md          # check-in questions for refresher courses
+    ├── minimal.md            # building from just a course name
+    ├── sheet-only.md         # tutor sheet: a cheat sheet PDF on its own
+    ├── commands.md           # tutor help and tutor update
     ├── sources.md            # Canvas, LMS and textbook-site rules
     └── edge-cases.md         # what to do when something is missing
 ```
+
+`SKILL.md` holds only what every build needs. Everything else sits in `references/`, and the skill reads a file only when the course uses it, so a typical build loads less text.
 
 ## What the page loads
 

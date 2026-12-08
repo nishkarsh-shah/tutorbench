@@ -7,7 +7,7 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 - Sources and references
 - Topic fields
 - Text formatting
-- Question types (mcq, num, short, table, entries, order, match, code, sql, written, card)
+- Question types (mcq, num, short, table, entries, order, match, written, card; code and sql in their own files)
 - Variants and traps
 - Cheat sheet
 
@@ -37,14 +37,14 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 | `id` | yes | lowercase letters, digits, hyphens. Progress is saved under this id, so keep it the same when you rebuild a course. |
 | `title` | yes | Short: becomes the page title. |
 | `mode` | no | `"exam"` (default) or `"learn"`. Learn mode is for learning with no test: the player drops priority tags, instructor wording and the countdown, and calls the last two pages "Review" and "Quick reference". In learn mode `priority` is not needed, `testDate` (if given) means "finish by", and `sheetPages` is ignored. |
-| `refresher` | no | `true` when the student has studied this before (a re-sit, a refresher, "I'm rusty"). Works with either mode. The Plan page opens with a check-in card: the student answers each topic's check-in questions from memory, and topics they still get right are marked "Still know it" and left out of the plan. Lessons open on the Rule instead of the Bridge. Needs `"checkin": true` on at least two questions in every lesson topic (see below). |
+| `refresher` | no | `true` when the student has studied this before. Works with either mode. Needs check-in questions: see `references/refresher.md`. |
 | `goal`, `summary` | no | One line each, in the student's words where possible. |
 | `testDate` | no | `YYYY-MM-DD`. Turns on the countdown and the day-by-day plan. |
 | `busyDays` | no | Dates the plan skips. |
 | `format` | no | How the student will be tested, as detected from their materials. |
 | `sources` | no | What the course was built from. With an `id`, `unit` and range, questions can cite them: see "Sources and references". Leave it out when the student shared no materials. |
 | `flags` | no | Contradictions or doubts in the materials. Shown at the top of the plan as "Check with your instructor." |
-| `datasets` | for `sql` | Practice databases for `sql` questions: `{"shop": "CREATE TABLE …; INSERT INTO …;"}`. Each is SQLite SQL that builds a few small tables. Questions name one with `db`, so the data is written once. See `sql` below. |
+| `datasets` | for `sql` | Practice databases for `sql` questions: see `references/sql.md`. |
 | `topics` | yes | In teaching order. |
 | `sheet` | recommended | Cheat-sheet sections. See "Cheat sheet" below. |
 | `sheetPages` | no | `1` or `2`: how many A4 pages the class allows for a cheat sheet, if the materials say. Sets the default for the page toggle (1 if unset). |
@@ -111,50 +111,16 @@ On a question:
 - `rule`: the rule itself, exact and easy to read: a plain first sentence, key formulas on their own `$$ … $$` lines with each symbol explained, then one idea per bullet. Code details go in a small table or the Example. `build.py` warns when a Rule reads like cheat-sheet notes. `traps` are shown under it.
 - `example`: one fully worked example with every step.
 - `group` (optional): a heading that topics are listed under, such as a chapter. Use it whenever there are more than about eight topics.
-- `brief` (optional): a shared setup for case-style problems (an instructor review question with parts, a mock exam problem). It is shown above the topic's questions, and above each of them in mixed practice. A topic can have only `brief` and `questions`, with no lesson layers.
+- `brief` (optional): a shared setup for case-style problems (an instructor review question with parts, a mock exam problem). It is shown above the topic's questions, and above each of them in mixed practice. A topic can have only `brief` and `questions`, with no lesson layers. State in it any value the student would normally get by running code or opening a file ("the data has 442 rows"), so every question can be answered from the page.
 - `questions`: practice. Question ids must be unique across the whole course.
-- `visual` (optional, rare): see "Visuals" below.
-
-## Visuals
-
-Most topics have none. Add one only when SKILL.md's test says words can't do the job. It is data only: the player draws it, in the dark theme and at phone width. It is never on the PDF cheat sheet. One per topic at most.
-
-Every visual has `kind`, `alt` (one or two sentences: what it shows and what to notice; shown as the caption and read by screen readers), optional `layer` (`"rule"`, the default, or `"example"`) and, when the course has sources, `ref` or `beyond` like a question.
-
-**plot**: points and lines on axes. Every number comes from your script, never typed by hand.
-
-```json
-"visual": {"kind": "plot", "layer": "example", "equal": true,
-  "alt": "8 students by hours studied and practice tests. The circle around (5, 3) holds its 5 nearest: 3 Pass, 2 Fail, so it is Pass.",
-  "x": {"min": 0, "max": 8, "label": "Hours studied"}, "y": {"min": -1, "max": 8, "label": "Practice tests"},
-  "series": [{"type": "points", "label": "Pass", "points": [[2,4],[3,5],[5,5],[5,0],[6,7]]},
-             {"type": "points", "label": "Fail", "points": [[6,2],[7,4],[1,2]]}],
-  "marks": [{"type": "point", "at": [5,3], "label": "(5, 3)", "key": "New student"},
-            {"type": "circle", "at": [5,3], "r": 3, "key": "Its 5 nearest"}]}
-```
-
-- `x`, `y`: `min`, `max`, optional `label` and `step` (gridlines; 12 or fewer).
-- `series`: 1 to 4. `points` draws markers (each series gets its own shape and color); `line` joins points in order, so a curve is 30 to 100 computed points. Give each a `label` when there's more than one. 400 points at most in all.
-- `marks` (6 at most): `point` (a highlighted [x, y]), `circle` (`at` and radius `r`), `vline` (`x`), `hline` (`y`). Each can have a short `label` drawn on the plot, or `key` shown in the key under it.
-- `equal: true` draws one unit the same length on both axes. Required for a `circle` and for anything about distance or angle. The two ranges must be within 4x of each other.
-
-**steps**: an ordered process, 2 to 8 short lines. `"loop": true` adds "then back to step 1" for a cycle.
-
-```json
-"visual": {"kind": "steps", "alt": "The four stages of mitosis in order.", "items": ["Prophase: ...", "Metaphase: ...", "Anaphase: ...", "Telophase: ..."]}
-```
-
-**timeline**: 2 to 10 dated events in order.
-
-```json
-"visual": {"kind": "timeline", "alt": "Key events from 1789 to 1799.", "events": [{"when": "1789", "what": "..."}, {"when": "1793", "what": "..."}]}
-```
+- `visual` (optional, rare): see `references/visuals.md`.
 
 ## Text formatting
 
 Prompts, layers, solutions and sheet bodies accept a small, safe subset of Markdown. Raw HTML is shown as text.
 
 - Paragraphs are separated by a blank line; a single newline is a line break.
+- A prompt, solution or model answer with parts puts each part in its own paragraph: `(a) …`, blank line, `(b) …`. Never run them together.
 - `**bold**`, `*italic*`, `` `code` ``
 - Lists: every line of the block starts with `- ` or `1. `
 - Tables: every line starts with `|`. A column of numbers is right-aligned with its header.
@@ -176,9 +142,9 @@ Only `key` and `self` show a label, so questions don't all repeat the same badge
 
 Optional on any question: `hints`, a list of short nudges revealed one at a time (never the answer), and `"trap": true` to put it in the Weak spots trap drill.
 
-Refresher courses only: `"checkin": true` puts a question in the check-in. Give every lesson topic at least two (topics that are only an instructor review or mock problem, with a `brief` and no `rule`, are exempt and always stay in the plan). Pick questions that show whether the core skill is still there, not the trickiest ones. At least one per topic should be something other than multiple choice, so a lucky guess can't skip a topic. Check-in questions can't be `written` or `card`, because the player has to grade them on the spot. The check-in hides hints and the solution until the student answers, and a topic ends after its first miss or "I don't remember".
+Refresher courses only: `"checkin": true` puts a question in the check-in (see `references/refresher.md`).
 
-Every question except `mcq`, `sql`, `written` and `card` needs a `solution` (worked steps). For `sql` the answer query is shown as the solution; add a `solution` to explain it.
+Every question except `mcq`, `sql`, `written` and `card` needs a `solution` (worked steps).
 
 ### mcq
 ```json
@@ -232,29 +198,8 @@ Write `items` in the correct order; the player shuffles them.
 {"id":"m1","type":"match","check":"source","prompt":"Match each change to its effect.","pairs":[["A went up","Subtract"],["B went down","Add"]],"choices":["Add","Subtract"],"solution":"..."}
 ```
 
-### code
-Runs Python in the student's browser (loaded only when they press Run).
-```json
-{"id":"c1","type":"code","check":"code","prompt":"Write `total_positive(nums)`.","starter":"def total_positive(nums):\n    return 0\n",
- "tests":[{"call":"total_positive([1, -2, 3])","expect":"4"},{"call":"total_positive([])","expect":"0"}],"solution":"..."}
-```
-`call` and `expect` are Python expressions compared with `==`. Add `"packages": ["numpy"]` to load numpy, pandas, scipy, scikit-learn, sympy or statsmodels in the student's browser (the first run is slower). With arrays and tables, compare plain values: `round(float(f(x)), 3)` or `.tolist()`. Put any data the task needs inside the starter code.
-
-### sql
-Runs SQLite in the student's browser, including inside Claude's viewer (unlike Python). The student sees the tables (columns, row counts and a few sample rows), writes a query, can **Run** it as often as they like without being graded, and **Check** it when ready.
-```json
-{"id":"q1","type":"sql","check":"code","db":"shop","prompt":"List the names of customers in Boston.","starter":"SELECT ",
- "answer":"SELECT name FROM customers WHERE city = 'Boston';",
- "tweaks":["INSERT INTO customers VALUES (6, 'Fay', 'Boston', '2024-06-01');"],"solution":"Filter rows with WHERE, then keep one column."}
-```
-- `db` names a course dataset; `setup` adds SQL for this question only (or replaces `db` for a one-off table).
-- Grading runs the student's SQL and `answer` on fresh copies of the same data and compares the results, so any correct query passes. Only the last statement's table counts. Column names don't matter, except that columns named like the answer's may come in any order. Numbers are compared to 6 decimal places, so `AVG` results match.
-- `ordered` (true/false): whether row order counts. Left out, it's true when the answer ends with `ORDER BY`. Ask for a sort in the prompt when it counts, and break ties (`ORDER BY total DESC, id`): `build.py` refuses an answer whose result depends on how ties fall, and `LIMIT` without `ORDER BY`.
-- `tweaks`: SQL that changes the data a little (add a row, change a value). Each one gives a second check on changed data, so a query hard-coded to today's rows (`WHERE id IN (2, 5)`) fails. Give one to every filter, join and aggregate question; `build.py` warns if a tweak doesn't change the answer's result.
-- Questions that change data (`INSERT`, `UPDATE`, `DELETE`, `CREATE`): set `verify` to a `SELECT` that shows the changed rows; it runs after the student's SQL and after `answer`, and those results are compared.
-- SQLite only. `build.py` runs every dataset, answer, tweak and `verify` in SQLite and refuses ones that fail, so MySQL, PostgreSQL or SQL Server syntax is caught. No `random()` or `'now'` dates: results must not change between runs.
-- Keep data small: a few tables, under about 50 rows each, with realistic names and values. The page holds it, and the student reads it.
-- A query that runs more than 8 seconds is stopped, and results over 5,000 rows are cut off with a hint about missing join conditions.
+### code and sql
+Python (`code`) and SQL (`sql`) questions run in the student's browser. Formats and rules: `references/code.md` and `references/sql.md`.
 
 ### written
 ```json

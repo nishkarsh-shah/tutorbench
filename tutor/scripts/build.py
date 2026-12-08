@@ -730,6 +730,24 @@ def build(course, out):
     Path(out).write_text(page, encoding="utf-8")
 
 
+def guides(course):
+    """Reference files for the optional features this course uses, so a failed build points to the right one."""
+    qs = [q for t in course.get("topics", []) for q in t.get("questions", [])]
+    types = {q.get("type") for q in qs}
+    out = []
+    if "code" in types:
+        out.append("references/code.md (Python code questions)")
+    if "sql" in types or course.get("datasets"):
+        out.append("references/sql.md (SQL questions)")
+    if any(t.get("visual") for t in course.get("topics", [])):
+        out.append("references/visuals.md (visuals)")
+    if course.get("refresher") or any(q.get("checkin") for q in qs):
+        out.append("references/refresher.md (check-in)")
+    if any(isinstance(x, dict) and x.get("unit") for x in course.get("sources") or []):
+        out.append("references/course-format.md, \"Sources and references\"")
+    return out
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -741,6 +759,9 @@ def main():
         print("\nNot built. Fix these first:")
         for e in errs:
             print(" -", e)
+        docs = guides(course)
+        if docs:
+            print("\nFormat details for what this course uses: " + "; ".join(docs) + ".")
         sys.exit(1)
     build(course, sys.argv[2])
     nq = sum(len(t.get("questions", [])) for t in course["topics"])
