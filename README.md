@@ -19,6 +19,8 @@ https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 
 <p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
+> **New in 1.2:** clearer lessons, with a plain first sentence, formulas on their own lines and one idea per bullet, plus graphs or diagrams where words aren't enough. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases/tag/v1.2)
+
 <br>
 
 ## What you get
@@ -26,7 +28,7 @@ https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 Type `/tutor` in Claude, share your course materials (or just the course name), and get a private study page with:
 
 - **Study plan:** day by day up to your test, around your busy days
-- **Lessons:** Bridge → Rule → Example → Practice for every topic
+- **Lessons:** Bridge → Rule → Example → Practice for every topic, with a graph or diagram only where words aren't enough
 - **Practice:** graded, in your test's own format, with hints
 - **Sources:** every answer shows the page, slide or question it came from
 - **Weak spots:** a review round of the questions you missed
@@ -143,7 +145,7 @@ Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the ch
 
 - **Needs the right Claude setup.** You need a Claude plan with skills and artifacts. Reading Canvas or a textbook site also needs the Claude in Chrome extension; without it, attach your files or paste the text.
 - **Progress stays in one browser.** It is saved locally. To move it to another device, download it from About & settings and restore it there.
-- **Teaching quality varies.** Claude writes the lessons, so they depend on the model and on how complete your materials are. The build checks cover answers and layout, not how well something is explained.
+- **Teaching quality varies.** Claude writes the lessons, so they depend on the model and on how complete your materials are. The build checks answers and layout and flags hard-to-read Rules, but it can't judge how well something is explained.
 
 <details>
 <summary><b>Something not working?</b></summary>

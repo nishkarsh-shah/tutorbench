@@ -135,13 +135,20 @@ Read `references/course-format.md` for the exact file format and every question 
 For each topic, in teaching order:
 
 - **Bridge**: one short paragraph linking the idea to the student's background. An engineer gets conservation laws and units; a cook gets recipes and ratios. If you can't make an honest connection, use plain everyday language instead of forcing one.
-- **Rule**: the rule or formula, exact and short, plus the **traps** students fall into.
+- **Rule**: the rule or formula, exact, plus the **traps** students fall into. It teaches, so write it to be read, not compressed like the cheat sheet:
+  - Start with one plain sentence saying what it does.
+  - Put each key formula on its own line as `$$ … $$`, then say what each symbol means. Write powers and indices with real characters (e⁻ᶻ, x², w₀), not ^ or _.
+  - Then short bullets, one idea each. Bold only key terms. Use arrows only for real steps.
+  - Put library or code details in a small "In code" table, or in the Example.
+  - Avoid combining accents (the hat in p̂): write "p, the predicted probability".
 - **Example**: one fully worked example, every step shown, in the same format the test uses.
 - **Practice**: questions in the detected test format (learn mode: a mix of formats that apply the idea; for programming and data topics, use `code` questions with real small tasks, adding `"packages": ["numpy"]` or `pandas` where needed). If the test grades the work shown (most math, science and accounting problems), pair numeric questions with a few `written` ones whose rubric lists the steps. Give harder questions one or two `hints` that nudge without giving the answer. Cover every review question's skill with at least one practice question in the same form, plus homework skills. Aim for 4–8 per topic, more for `certain` topics. Mark the questions that test a classic trap with `"trap": true`.
 - **Where each question comes from** (only when the student shared materials): give every question a `ref` to where the rule or fact it tests is taught. Write new questions freely: a new question with new numbers cites the slide or page that teaches the method, and one taken from a past test cites its question number. If a question needs something the materials don't cover, set `beyond` to one short line instead ("standard Calc 1: your files don't cover related rates"). If you're unsure where something is, look again or use `beyond`; never guess a page.
 - **Refresher only, check-in**: in every lesson topic, mark at least two questions `"checkin": true`: ones that show whether the core skill is still there, at least one of them not multiple choice, never `written` or `card`. `build.py` refuses a refresher course without them.
 
 Give each instructor review problem and mock exam problem its own topic with a `brief` (the shared setup) and its parts as questions, grouped under "Instructor review" or "Mock test". Use `group` for chapters whenever there are more than about eight topics: a full unit is often 30–40 topics and 100+ questions, and that's fine.
+
+**Visuals are rare.** Most courses need none, and a typical course has at most two or three. Add one only when the student has to *see* something that words and a table can't show well: the shape of a graph, points and distances, a boundary between regions, or a long fixed order (a cycle, a multi-stage process, a dated sequence). Never for definitions, vocabulary, a single formula, or anything already clear from the Rule or Example. If you're unsure, leave it out. Plot numbers come from your script, like answers. Format and checks: `references/course-format.md` ("Visuals").
 
 Then write the **cheat sheet** (`sheet`): one section per topic area, with its formulas, rules, tables and traps. Students read this last, the night before, so make it exact and calm. The student can download it as one A4 page or two, so write two versions of every section:
 

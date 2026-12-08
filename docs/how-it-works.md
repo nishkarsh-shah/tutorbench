@@ -46,6 +46,14 @@ When you say you've studied a subject before (a re-sit, "I'm rusty", "took it la
 
 Multiple choice, number, short answer, table, journal entries, ordering, matching, code (Python that runs in the browser, with numpy and pandas), written, and flashcard. Numeric answers are computed by a script, not recalled from memory, and checked against any answer key in your materials.
 
+## How lessons are written
+
+Each topic is a Bridge, a Rule, a worked Example and Practice. The Rule is written to be read, not crammed: one plain sentence saying what it does, key formulas on their own lines with each symbol explained, then one idea per bullet. Library and code details go in a small table or the Example. Squeezing everything onto a page is left to the cheat sheet.
+
+## Graphs and diagrams, only when needed
+
+Most lessons are text, tables and worked examples. A topic gets a visual only when you need to see something words can't show well: the shape of a graph, points and distances, or a long fixed order like a cycle or a timeline. There are three kinds: a plot, numbered steps and a timeline. The numbers in a plot come from the same script as the answers. Each one has a short description under it, works on phones, and is left off the PDF cheat sheet. Visuals are rare by design, so building a tutor doesn't use much more of your Claude plan.
+
 ## What `build.py` refuses to build
 
 - a wrong option index or a missing solution
@@ -56,8 +64,9 @@ Multiple choice, number, short answer, table, journal entries, ordering, matchin
 - a cheat sheet that can't fit its page at a readable size
 - a refresher course without check-in questions in every lesson topic
 - a question that doesn't say where it comes from, or cites a file, page, slide or question that isn't in your materials
+- a visual without a description, with points outside its axes, or with a distance circle on stretched axes
 
-It also warns about cheat-sheet characters the PDF can't print.
+It also warns about cheat-sheet characters the PDF can't print, and about Rules that read like cheat-sheet notes.
 
 ## How the PDF fit is verified
 
