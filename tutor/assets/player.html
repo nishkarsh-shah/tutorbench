@@ -91,6 +91,10 @@ a.row:hover .rt{text-decoration:underline;text-underline-offset:3px}
 .small{font-size:13px}
 .flag{background:linear-gradient(180deg,rgba(230,196,126,.10),rgba(230,196,126,.04));border:1px solid rgba(230,196,126,.28);box-shadow:var(--hi);border-radius:var(--r);padding:14px 18px;margin:0 0 14px;font-size:15px}
 .flag b{color:var(--warn);font-weight:600}
+.pywarn{display:flex;gap:10px;align-items:flex-start;border:1px solid rgba(230,196,126,.28);background:rgba(230,196,126,.06);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5}
+.pywarn>b{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--warn);color:#14151b;font-weight:700;font-size:13px;margin-top:1px}
+.pywarn span b{color:var(--warn);font-weight:600}
+.pynote .btn.link{display:inline;padding:0;margin-left:6px;min-height:0;height:auto;font:inherit;line-height:inherit;vertical-align:baseline;text-decoration:underline;text-underline-offset:3px}
 .seg.lay{position:sticky;top:max(10px, var(--toph,0px));z-index:4;background:linear-gradient(180deg,rgba(20,21,27,.94),rgba(14,15,20,.9))}
 .fb .retry{display:block;margin-top:10px;padding:0}
 .seg{display:flex;gap:4px;padding:5px;background:var(--glass);border:1px solid var(--edge);box-shadow:var(--hi);border-radius:16px;margin:0 0 28px;overflow-x:auto;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
@@ -438,7 +442,7 @@ function qHTML_(q0, opt={}){
       body = `<ol class="ord" id="in-${id}">${items.map((ix,p)=>`<li data-ix="${ix}"><span>${inl(q.items[ix])}</span><button class="ib" data-act="mv" data-q="${id}" data-p="${p}" data-d="-1" aria-label="Move up">↑</button><button class="ib" data-act="mv" data-q="${id}" data-p="${p}" data-d="1" aria-label="Move down">↓</button></li>`).join('')}</ol>`+acts(q); break; }
     case 'match': { const ch = q.choices || shuffle([...new Set(q.pairs.map(p=>p[1]))], q.id+'m');
       body = `<div class="mt">${q.pairs.map((p,i)=>`<div>${inl(p[0])}</div><select class="f" id="in-${id}-${i}" aria-label="${esc(p[0])}"><option value="">Choose…</option>${ch.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`).join('')}</div>`+acts(q); break; }
-    case 'code': body = `<textarea class="f code" id="in-${id}" spellcheck="false" aria-label="Your code">${esc(q.starter||'')}</textarea>`+acts(q,'Run tests'); break;
+    case 'code': body = pyWarnHTML()+`<textarea class="f code" id="in-${id}" spellcheck="false" aria-label="Your code">${esc(q.starter||'')}</textarea>`+acts(q,'Run tests'); break;
     case 'written': body = `<textarea class="f" id="in-${id}" aria-label="Your answer" placeholder="Write your answer, then compare it with the model answer."></textarea>`+acts(q,'Compare with model answer'); break;
     case 'card': body = `<button class="card" data-act="flip" data-q="${id}" id="in-${id}">${FLIP[q.id]?`<span>${md(q.back)}</span>`:`<span>${inl(q.front)}<small>Tap to flip</small></span>`}</button>${FLIP[q.id]?`<div class="acts"><button class="btn" data-act="knew" data-q="${id}" data-ok="1">Knew it</button><button class="btn ghost" data-act="knew" data-q="${id}" data-ok="0">Didn’t know</button></div>`:''}`; break;
     default: body = `<p class="muted">This question type (${esc(q.type)}) isn’t supported by this player.</p>`;
@@ -552,7 +556,7 @@ const NOPY = 'Python couldn’t start here. Claude’s viewer can block it. To r
 async function runCode(q){
   const el=document.getElementById('fb-'+q.id); el.innerHTML='<div class="fb info"><b>Running</b>Loading Python in your browser. The first run takes a few seconds.</div>';
   try{
-    if(!PY){ try { await inTime(loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js'), 30000); PY=await inTime(loadPyodide(), 60000); } catch(e){ throw new Error(NOPY); } }
+    if(!PY){ try { await inTime(loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js'), 30000); PY=await inTime(loadPyodide(), 60000); if(!P.pyOk){ P.pyOk=1; save(); } } catch(e){ throw new Error(NOPY); } }
     if(q.packages&&q.packages.length){ el.firstChild.lastChild.textContent='Loading '+q.packages.join(', ')+'. The first run takes a little longer.'; try { await inTime(PY.loadPackage(q.packages), 120000); } catch(e){ throw new Error(e.message==='timeout'?NOPY:String(e.message||e)); } }
     const code=val('in-'+q.id); const lines=[]; let pass=0;
     for(const t of q.tests){
@@ -815,12 +819,23 @@ function planHTML(plan){
     return `<details class="wk"${i===0?' open':''}><summary><span class="wl">${esc(label(w))}<small>${esc(dayDate(rest[0].d))} – ${esc(dayDate(rest[rest.length-1].d))}</small></span>${w.month?'':dots({days:rest})}<span class="wn muted">${n?n+' topic'+(n>1?'s':''):'Review'}</span></summary><div class="wd">${rest.map(p=>dayRow(p,tk)).join('')}</div></details>`; };
   return `<div class="sec">${head}${todayCard}<div class="panel plan weeks">${weeks.map(wk).join('')}${finalRow?`<div class="wk-final">${dayRow(finalRow,tk)}</div>`:''}</div>${busy.size?`<p class="muted small">Busy days are skipped.</p>`:''}</div>`;
 }
+/* Inside Claude's viewer, Python can be blocked: say so up front when the course has code questions. Hidden in a downloaded file, after Dismiss, or once Python has run here. */
+const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
+function pyWarnHTML(){
+  if (!IN_CLAUDE || P.pyOk) return '';
+  return `<div class="pywarn" role="note"><b aria-hidden="true">!</b><span><b>Won’t run inside Claude.</b> Python can’t start in Claude’s viewer. In Claude, choose Share → Export → HTML and open the file in your browser. To bring your progress: here, tap <b>i</b> → Download progress; in the new copy, tap <b>i</b> → Restore from file.</span></div>`;
+}
+function pyNoteHTML(){
+  const n = Object.values(ALLQ).filter(q => q.type === 'code').length;
+  if (!n || !IN_CLAUDE || P.pyNote || P.pyOk) return '';
+  return `<div class="flag pynote"><b>Code questions run in your browser.</b> This course has ${n} code question${n>1?'s':''}, and Python can’t run inside Claude’s viewer. To practise ${n>1?'them':'it'}, open the tutor in your browser: in Claude, choose Share → Export → HTML, then open the file. Start there so all your progress stays in one place. <button class="btn link" data-act="pynote">Dismiss</button></div>`;
+}
 function planView(){
   const plan=schedule(); const tk=dayKey(today0());
   const next = topics().slice().sort(byNeed).find(t=>mastery(t)<1&&!known(t));
   const card = ciCard(); const pending = card.startsWith('<div');
   return `<h2>${esc(C.title)}</h2><p class="lede">${esc(C.summary||C.goal||'')}</p>
-  ${(C.flags||[]).map(f=>`<div class="flag"><b>${LEARN?'Worth knowing.':'Check with your instructor.'}</b> ${inl(f)}</div>`).join('')}
+  ${pyNoteHTML()}${(C.flags||[]).map(f=>`<div class="flag"><b>${LEARN?'Worth knowing.':'Check with your instructor.'}</b> ${inl(f)}</div>`).join('')}
   ${pending?`<div style="margin:22px 0 0">${card}</div>`:''}${pending?'':`<div class="acts" style="margin:22px 0 0">${next?`<a class="btn" href="#learn-${esc(next.id)}">Continue: ${esc(next.title)}</a>`:''}<a class="btn ghost" href="#practice">Mixed practice</a>${weakIds().length?`<a class="btn ghost" href="#final">Fix ${weakIds().length} miss${weakIds().length>1?'es':''}</a>`:''}</div>${card}`}
   ${planHTML(plan)}
   <div class="sec"><h3>Topics</h3>${topicList()}</div>
@@ -968,6 +983,7 @@ document.addEventListener('click',e=>{
   else if(a==='check') grade(q);
   else if(a==='hint'){ HINT[q.id]=(HINT[q.id]||0)+1; const qq=live(q); document.getElementById('hn-'+q.id).insertAdjacentHTML('beforeend',`<div class="hint"><b>Hint ${HINT[q.id]}</b>${inl(qq.hints[HINT[q.id]-1])}</div>`); if(HINT[q.id]>=qq.hints.length) b.remove(); }
   else if(a==='reveal'){ feedback(live(q),null,''); }
+  else if(a==='pynote'){ P.pyNote=1; save(); b.closest('.pynote')?.remove(); }
   else if(a==='retry'){ delete SNAP[q.id]; delete SHOWN[q.id]; rerender(q); }
   else if(a==='variant'){ delete SHOWN[q.id]; VAR[q.id]=((VAR[q.id]||0)+1)%((q.variants||[]).length+1); rerender(q); }
   else if(a==='mv'){ const arr=ORD[q.id]; const p=+b.dataset.p, d=+b.dataset.d, n=p+d; if(n<0||n>=arr.length) return; [arr[p],arr[n]]=[arr[n],arr[p]]; rerender(q); document.querySelector(`#q-${CSS.escape(q.id)} [data-p="${n}"][data-d="${d}"]`)?.focus(); }

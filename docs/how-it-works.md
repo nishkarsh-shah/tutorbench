@@ -81,6 +81,7 @@ tutor/
 ├── scripts/
 │   ├── build.py              # validates course.json, builds tutor.html
 │   ├── sheetfit.py           # Python port of the PDF layout
+│   ├── update_check.py       # one check for a newer Tutorbench
 │   └── pdf_metrics.json      # font metrics used by the port
 └── references/
     ├── course-format.md      # every field and question type
