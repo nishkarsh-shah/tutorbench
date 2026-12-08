@@ -220,6 +220,10 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .ibtn{width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--mute);font:600 13px var(--disp);cursor:pointer;display:inline-grid;place-items:center;padding:0;box-shadow:var(--hi)}
 .ibtn:hover{color:var(--ink)}
+/* Wide layout: the rail has no i, so keep one fixed top right. main gets extra right padding so the sticky layer tabs never run under it. */
+.ifix[hidden]{display:none}
+.ifix{position:fixed;top:16px;right:16px;z-index:6;width:34px;height:34px;font-size:14px;background:rgba(20,21,27,.72);color:var(--ink);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+@media(min-width:901px){main{padding-right:max(5vw,68px)}}
 .dlg.about>div{width:100%;max-width:520px;max-height:88vh;overflow:auto}
 .ab-h{display:flex;align-items:center;gap:14px;margin-bottom:6px}.ab-h svg{width:44px;height:44px;flex:none}.ab-h h3{margin:0;font:600 20px var(--disp)}.ab-h small{color:var(--dim);font-size:12px}
 .ab-x{margin-left:auto}
@@ -241,6 +245,7 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .top .nav{flex-direction:row;overflow-x:auto;gap:4px;padding:8px 0 10px;scrollbar-width:none}
 .top .nav a{flex:none;padding:7px 13px;min-height:38px;font-size:15px}
 .top .nav small{display:none}
+.ifix{display:none}
 main{padding:28px 16px 80px}
 }
 @media(max-width:600px){
@@ -280,6 +285,7 @@ main{padding:28px 16px 80px}
     <main id="main"><p class="muted">Loading your course…</p></main>
   </div>
 </div>
+<button class="ibtn ifix" id="ifix" data-act="about" aria-label="About and settings" title="About &amp; settings" hidden>i</button>
 <div id="dlg"></div>
 <script id="course-data" type="application/json">/*COURSE_JSON*/</script>
 <script>
@@ -770,6 +776,7 @@ let CUR='plan';
 function paintChrome(){
   const pct=Math.round(overall()*100); const d=daysLeft();
   $('#rail').innerHTML=`<div><h1>${esc(C.title)}</h1>${C.goal?`<p class="goal">${esc(C.goal)}</p>`:''}</div>${countHTML()}${navHTML(CUR)}<div><div class="meter" role="img" aria-label="${pct}% solid"><i style="width:${pct}%"></i></div><p class="muted" style="font-size:13px;margin:8px 0 0">${pct}% solid: right without peeking at the solution</p></div><div class="railfoot">Progress is saved in this browser only. <button data-act="about">About &amp; settings</button></div><div class="brand"><svg aria-hidden="true"><use href="#tb-logo"/></svg><span>Made with Tutorbench</span></div>`;
+  $('#ifix').hidden=false;
   $('#top').innerHTML=`<div class="tt"><div class="tl"><svg aria-hidden="true" focusable="false"><use href="#tb-logo"/></svg><b>${esc(C.title)}</b></div><div style="display:flex;align-items:center;gap:10px"><span>${d!==null&&d>=0?(d?d+' day'+(d===1?'':'s')+' left':(LEARN?'Due today':'Test today'))+' · ':''}${pct}% solid</span><button class="ibtn" data-act="about" aria-label="About and settings">i</button></div></div>${navHTML(CUR)}`;
 }
 const byNeed = (a,b) => (known(a)-known(b)) || (LEARN ? 0 : (PRANK[a.priority]??1)-(PRANK[b.priority]??1) || mastery(a)-mastery(b));
@@ -823,7 +830,7 @@ function planHTML(plan){
 const IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
 function pyWarnHTML(){
   if (!IN_CLAUDE || P.pyOk) return '';
-  return `<div class="pywarn" role="note"><b aria-hidden="true">!</b><span><b>Won’t run inside Claude.</b> Python can’t start in Claude’s viewer. In Claude, choose Share → Export → HTML and open the file in your browser. To bring your progress: here, tap <b>i</b> → Download progress; in the new copy, tap <b>i</b> → Restore from file.</span></div>`;
+  return `<div class="pywarn" role="note"><b aria-hidden="true">!</b><span><b>Won’t run inside Claude.</b> Python can’t start in Claude’s viewer. In Claude, choose Share → Export → HTML and open the file in your browser. To bring your progress: here, open <b>About &amp; settings</b> (the <b>i</b> button) → Download progress; in the new copy, open it again → Restore from file.</span></div>`;
 }
 function pyNoteHTML(){
   const n = Object.values(ALLQ).filter(q => q.type === 'code').length;
@@ -963,7 +970,7 @@ function restoreQs(){
 
 /* ---------- routing ---------- */
 function route(){
-  if(!C||!C.topics){ $('#rail').innerHTML=''; $('#top').innerHTML=''; $('#main').innerHTML=emptyView(); document.title='Tutorbench'; return; }
+  if(!C||!C.topics){ $('#rail').innerHTML=''; $('#top').innerHTML=''; $('#ifix').hidden=true; $('#main').innerHTML=emptyView(); document.title='Tutorbench'; return; }
   snapQs(); const h=(location.hash||'#plan').slice(1);
   INCI=false; let html; if(h==='checkin'&&REFRESH&&CIQ.length){ CUR='plan'; INCI=true; html=ciView(); }
   else if(h.startsWith('learn-')){ const t=topics().find(x=>x.id===h.slice(6)); CUR='learn'; html=t?topicView(t):learnIndex(); }
