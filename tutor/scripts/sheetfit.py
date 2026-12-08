@@ -77,6 +77,7 @@ def blocks(src):
         else:
             parts.append(c)
     for b in parts:
+        b = re.sub(r'^\n+|\s+$', '', b)  # a stray newline must not stop a table or list being read as one
         L = b.split('\n')
         if not b.strip():
             continue
@@ -98,14 +99,63 @@ def blocks(src):
     return out
 
 
-def layout(sections, pt):
-    """Lay the sections out at pt and return the number of pages used."""
-    M, GAP, COLS, H = 10, 6, 2, 297
-    BOT, CW = H - 11, (210 - 2 * M - GAP) / COLS
+PAPER = {"a4": (210, 297), "letter": (215.9, 279.4)}  # mm
+INK, GREY, RULE = (18, 18, 22), (110, 110, 120), (150, 152, 160)
+
+
+def is_n(c):
+    return bool(re.match(r'^[-−(]?[$€£]?[\d,.]+%?\)?$', c))
+
+
+def num_cols(rows):
+    """Columns whose body cells are all numbers, right-aligned like the player."""
+    out = []
+    for i in range(len(rows[0]) if rows else 0):
+        v = [plain(r[i] if i < len(r) else '').strip() for r in rows[1:]]
+        v = [x for x in v if x]
+        out.append(bool(v) and all(is_n(x) for x in v))
+    return out
+
+
+def layout(sections, pt, paper="a4", rec=None, head=None):
+    """Lay the sections out at pt and return (pages used, columns filled).
+    With rec (a list), also record every drawing step, the same way the player draws its PDF:
+    ("text", page, x, baseline, string, face, bold, size, rgb), ("line", page, x1, y1, x2, y2, width, rgb),
+    ("rect", page, x, y, w, h, rgb). Units are mm from the top left. head = (title, right-hand label)."""
+    PW, H = PAPER[paper]
+    M, GAP, COLS = 10, 6, 2
+    BOT, CW = H - 11, (PW - 2 * M - GAP) / COLS
     dense = pt < 7.5
     G = 0.55 if dense else 1
     lh = lambda p: p * 0.3528 * (1.18 if dense else 1.28)
     st = {"col": 0, "top": M + 10, "y": M + 10, "pages": 1}
+    X = lambda: M + st["col"] * (CW + GAP)
+
+    def text(x, base, s, size, bold=False, face="helvetica", rgb=INK):
+        if rec is not None and s:
+            rec.append(("text", st["pages"], x, base, s, face, bold, size, rgb))
+
+    def line(x1, y1, x2, y2, w, rgb):
+        if rec is not None:
+            rec.append(("line", st["pages"], x1, y1, x2, y2, w, rgb))
+
+    if head:
+        text(M, M + 4.6, clean(head[0]), 13, True)
+        hd = clean(head[1])
+        text(PW - M - width(hd, 8), M + 4.6, hd, 8, rgb=GREY)
+        line(M, M + 7, PW - M, M + 7, 0.5, INK)
+
+    def put(runs, x, p, align="left", w=0):
+        segs = []
+        for r in runs:  # merge neighbours of the same weight, as the player does
+            if segs and segs[-1][1] == r[1]:
+                segs[-1] = [segs[-1][0] + r[0], r[1], segs[-1][2] + r[2]]
+            else:
+                segs.append(list(r))
+        cx = x + (w - sum(g[2] for g in segs) if align == "right" else 0)
+        for g in segs:
+            text(cx, st["y"] + lh(p) * 0.76, g[0], p, g[1])
+            cx += g[2]
 
     def brk():
         st["col"] += 1
@@ -160,9 +210,10 @@ def layout(sections, pt):
                 cw += q[2]
         return lines
 
-    def para(text, dx, p):
-        for _ in wrap(text, CW - dx, p):
+    def para(t, dx, p):
+        for L in wrap(t, CW - dx, p):
             need(lh(p))
+            put(L, X() + dx, p)
             st["y"] += lh(p)
 
     def table(rows):
@@ -173,6 +224,7 @@ def layout(sections, pt):
         total = sum(cap)
         ws = [v + (CW - total) if i == 0 else v for i, v in enumerate(cap)] if total <= CW else [v * CW / total for v in cap]
         max_lines = max(1, math.floor((BOT - M - 2 * pad) / lh(p)))
+        nc = num_cols(rows)
 
         def row(r, ri):
             cl = [wrap(r[c] if c < len(r) else '', w - 2 * pad, p, ri == 0)[:max_lines] for c, w in enumerate(ws)]
@@ -181,15 +233,30 @@ def layout(sections, pt):
             need(hgt)
             if moved and ri > 0:
                 row(rows[0], 0)
-            st["y"] += hgt
+            x = X()
+            if ri == 0 and rec is not None:
+                rec.append(("rect", st["pages"], x, st["y"], CW, hgt, (236, 237, 242)))
+            line(x, st["y"] + hgt, x + CW, st["y"] + hgt, 0.15, (200, 201, 208))
+            y0 = st["y"]
+            for c, lines in enumerate(cl):
+                st["y"] = y0 + pad
+                for L in lines:
+                    put(L, x + pad, p, "right" if c < len(nc) and nc[c] else "left", ws[c] - 2 * pad)
+                    st["y"] += lh(p)
+                x += ws[c]
+            st["y"] = y0 + hgt
 
         need(lh(p) * 2 + 4 * pad)
+        line(X(), st["y"], X() + CW, st["y"], 0.15, (200, 201, 208))
         for ri, r in enumerate(rows):
             row(r, ri)
 
     for s in sections:
         need(lh(pt + 1.6) + 1.6 + lh(pt) * 2)
-        st["y"] += lh(pt + 1.6) + 0.4 + 1.3
+        text(X(), st["y"] + lh(pt + 1.6) * 0.76, clean(s["title"]), pt + 1.6, True)
+        st["y"] += lh(pt + 1.6) + 0.4
+        line(X(), st["y"], X() + CW, st["y"], 0.25, RULE)
+        st["y"] += 1.3
         for kind, b in blocks(s["body"]):
             if kind == 'p':
                 for l in b:
@@ -197,8 +264,9 @@ def layout(sections, pt):
                 st["y"] += 0.9 * G
             elif kind in ('ul', 'ol'):
                 ind = 3 if kind == 'ul' else width(f"{len(b)}.", pt) + 1.4
-                for it in b:
+                for i, it in enumerate(b):
                     need(lh(pt))
+                    text(X() + 0.3, st["y"] + lh(pt) * 0.76, '•' if kind == 'ul' else f"{i + 1}.", pt)
                     para(it, ind, pt)
                     st["y"] += 0.2 * G
                 st["y"] += 0.8 * G
@@ -208,8 +276,9 @@ def layout(sections, pt):
             elif kind == 'pre':
                 p = pt - 0.5
                 for raw in clean(b).split('\n'):
-                    for _ in (chop(raw, CW - 2, p, courier=True) if raw else ['']):
+                    for l in (chop(raw, CW - 2, p, courier=True) if raw else ['']):
                         need(lh(p))
+                        text(X() + 1, st["y"] + lh(p) * 0.76, l, p, face="courier")
                         st["y"] += lh(p)
                 st["y"] += 0.9 * G
             elif kind == 'table':
@@ -227,14 +296,14 @@ def sections_for(course, pages):
             for s in course.get("sheet", [])]
 
 
-def fit(course, pages):
-    """Largest size at which the sheet fits in `pages` A4 pages (or None), the pages used, and the share of them filled."""
+def fit(course, pages, paper="a4"):
+    """Largest size at which the sheet fits in `pages` pages (or None), the pages used, and the share of them filled."""
     secs = sections_for(course, pages)
     for pt in SIZES:
-        used, cols = layout(secs, pt)
+        used, cols = layout(secs, pt, paper)
         if used <= pages:
             return pt, used, cols / (2 * pages)
-    used, cols = layout(secs, SIZES[-1])
+    used, cols = layout(secs, SIZES[-1], paper)
     return None, used, cols / (2 * pages)
 
 

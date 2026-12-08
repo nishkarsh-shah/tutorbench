@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 
 <p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
-> **New in 1.3:** SQL practice. Write queries against a small practice database right in the tutor, even inside Claude, and get them checked by result. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases/tag/v1.3)
+> **New in 1.3.1:** `tutor sheet:` makes just a one- or two-page cheat sheet PDF. **1.3** added SQL practice, checked by result right in the tutor, even inside Claude. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases)
 
 <br>
 
@@ -32,7 +32,7 @@ Type `/tutor` in Claude, share your course materials (or just the course name), 
 - **Practice:** graded, in your test's own format, with hints. Python and SQL answers run and are checked right in the page
 - **Sources:** every answer shows the page, slide or question it came from
 - **Weak spots:** a review round of the questions you missed
-- **Cheat sheet:** a one- or two-page A4 PDF
+- **Cheat sheet:** a one- or two-page A4 PDF. Need only the sheet? `tutor sheet: 1p` makes just the PDF
 
 No server, no accounts, no cost beyond your Claude plan.
 
@@ -97,7 +97,7 @@ tutor: Learn AI and data basics from scratch. No test. I know a little Python. A
 
 Mention it if you've studied the subject before. [Why each part matters](docs/how-it-works.md#what-to-tell-it)
 
-Later, `tutor add: <new files or notes>` extends the same course, `tutor update` checks for a newer Tutorbench, and `tutor help` lists the options.
+Later, `tutor add: <new files or notes>` extends the same course, `tutor sheet:` makes just a cheat sheet PDF, `tutor update` checks for a newer Tutorbench, and `tutor help` lists the options.
 
 <p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
