@@ -163,10 +163,8 @@ Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the ch
 
 <p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
-## Privacy
+## Credits and privacy
 
-Your materials are used only to build your tutor, inside your own Claude chat. The tutor is published as a Claude artifact that stays private to you unless you share it. Your answers and progress are saved only in your browser. After building, Claude checks GitHub's public release list once for a newer Tutorbench, sending nothing about you or your course. The page loads fonts and two open-source libraries from public CDNs, and nothing you type is sent to them. Details: [privacy policy](https://github.com/nishkarsh-shah/tutorbench/blob/directory/plugin/PRIVACY.md).
+**Your privacy:** nothing you type or upload is sent to me, and your progress is saved only in your browser. [Full privacy policy](https://github.com/nishkarsh-shah/tutorbench/blob/directory/plugin/PRIVACY.md).
 
-## Credits and licence
-
-Built by Nishkarsh Shah with Claude. MIT, see [LICENSE](LICENSE). The bundled symbol font is a subset of DejaVu Sans under its own free licence ([DejaVu licence](tutor/LICENSE-fonts.txt)).
+Built by Nishkarsh Shah with Claude. [MIT licence](LICENSE). The symbol font is a DejaVu Sans subset with [its own licence](tutor/LICENSE-fonts.txt).
