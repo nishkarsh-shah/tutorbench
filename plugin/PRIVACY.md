@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective date: 7 December 2026
+Effective date: 8 December 2026
 
 This policy covers Tutorbench, a skill and plugin for Claude made by Nishkarsh Shah.
 
@@ -26,7 +26,7 @@ None. The author of Tutorbench never receives anything you type, upload or answe
 - **Files you download.** The cheat sheet PDF and progress file are created in your browser and saved to your device.
 - **Third-party resources.** The page loads some files from public content networks. These requests are standard web requests: the providers see your IP address and browser details, as with any website, under their own privacy policies. No course content or answers are sent with them.
   - `fonts.googleapis.com` and `fonts.gstatic.com`: fonts, when the page opens.
-  - `cdnjs.cloudflare.com`: the jsPDF library, the first time you download the cheat sheet.
+  - `cdnjs.cloudflare.com`: the jsPDF library, the first time you download the cheat sheet, and SQLite (sql.js), the first time you run a SQL question.
   - `cdn.jsdelivr.net`: Python (Pyodide) and packages such as numpy, the first time you run a code question.
 
 ## Retention

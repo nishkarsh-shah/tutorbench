@@ -7,7 +7,7 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 - Sources and references
 - Topic fields
 - Text formatting
-- Question types (mcq, num, short, table, entries, order, match, code, written, card)
+- Question types (mcq, num, short, table, entries, order, match, code, sql, written, card)
 - Variants and traps
 - Cheat sheet
 
@@ -44,6 +44,7 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 | `format` | no | How the student will be tested, as detected from their materials. |
 | `sources` | no | What the course was built from. With an `id`, `unit` and range, questions can cite them: see "Sources and references". Leave it out when the student shared no materials. |
 | `flags` | no | Contradictions or doubts in the materials. Shown at the top of the plan as "Check with your instructor." |
+| `datasets` | for `sql` | Practice databases for `sql` questions: `{"shop": "CREATE TABLE …; INSERT INTO …;"}`. Each is SQLite SQL that builds a few small tables. Questions name one with `db`, so the data is written once. See `sql` below. |
 | `topics` | yes | In teaching order. |
 | `sheet` | recommended | Cheat-sheet sections. See "Cheat sheet" below. |
 | `sheetPages` | no | `1` or `2`: how many A4 pages the class allows for a cheat sheet, if the materials say. Sets the default for the page toggle (1 if unset). |
@@ -166,7 +167,7 @@ Prompts, layers, solutions and sheet bodies accept a small, safe subset of Markd
 
 Every question has `id`, `type`, `prompt` (not `card`), and `check`, which says where the answer comes from:
 
-- `"code"`: your script computed it. Required for `num`, `table`, `entries` and `code` unless the answer is in an instructor key.
+- `"code"`: your script computed it. Required for `num`, `table`, `entries`, `code` and `sql` unless the answer is in an instructor key.
 - `"key"`: it matches the instructor's answer key. The student sees "From your instructor's key".
 - `"source"`: a fact or rule taken from the materials, or standard subject knowledge when there are no materials (most `mcq`, `short`, `order` and `match` questions). Nothing to compute.
 - `"self"`: the student marks it (`written` and `card` only). The student sees "You mark this one".
@@ -177,7 +178,7 @@ Optional on any question: `hints`, a list of short nudges revealed one at a time
 
 Refresher courses only: `"checkin": true` puts a question in the check-in. Give every lesson topic at least two (topics that are only an instructor review or mock problem, with a `brief` and no `rule`, are exempt and always stay in the plan). Pick questions that show whether the core skill is still there, not the trickiest ones. At least one per topic should be something other than multiple choice, so a lucky guess can't skip a topic. Check-in questions can't be `written` or `card`, because the player has to grade them on the spot. The check-in hides hints and the solution until the student answers, and a topic ends after its first miss or "I don't remember".
 
-Every question except `mcq`, `written` and `card` needs a `solution` (worked steps).
+Every question except `mcq`, `sql`, `written` and `card` needs a `solution` (worked steps). For `sql` the answer query is shown as the solution; add a `solution` to explain it.
 
 ### mcq
 ```json
@@ -238,6 +239,22 @@ Runs Python in the student's browser (loaded only when they press Run).
  "tests":[{"call":"total_positive([1, -2, 3])","expect":"4"},{"call":"total_positive([])","expect":"0"}],"solution":"..."}
 ```
 `call` and `expect` are Python expressions compared with `==`. Add `"packages": ["numpy"]` to load numpy, pandas, scipy, scikit-learn, sympy or statsmodels in the student's browser (the first run is slower). With arrays and tables, compare plain values: `round(float(f(x)), 3)` or `.tolist()`. Put any data the task needs inside the starter code.
+
+### sql
+Runs SQLite in the student's browser, including inside Claude's viewer (unlike Python). The student sees the tables (columns, row counts and a few sample rows), writes a query, can **Run** it as often as they like without being graded, and **Check** it when ready.
+```json
+{"id":"q1","type":"sql","check":"code","db":"shop","prompt":"List the names of customers in Boston.","starter":"SELECT ",
+ "answer":"SELECT name FROM customers WHERE city = 'Boston';",
+ "tweaks":["INSERT INTO customers VALUES (6, 'Fay', 'Boston', '2024-06-01');"],"solution":"Filter rows with WHERE, then keep one column."}
+```
+- `db` names a course dataset; `setup` adds SQL for this question only (or replaces `db` for a one-off table).
+- Grading runs the student's SQL and `answer` on fresh copies of the same data and compares the results, so any correct query passes. Only the last statement's table counts. Column names don't matter, except that columns named like the answer's may come in any order. Numbers are compared to 6 decimal places, so `AVG` results match.
+- `ordered` (true/false): whether row order counts. Left out, it's true when the answer ends with `ORDER BY`. Ask for a sort in the prompt when it counts, and break ties (`ORDER BY total DESC, id`): `build.py` refuses an answer whose result depends on how ties fall, and `LIMIT` without `ORDER BY`.
+- `tweaks`: SQL that changes the data a little (add a row, change a value). Each one gives a second check on changed data, so a query hard-coded to today's rows (`WHERE id IN (2, 5)`) fails. Give one to every filter, join and aggregate question; `build.py` warns if a tweak doesn't change the answer's result.
+- Questions that change data (`INSERT`, `UPDATE`, `DELETE`, `CREATE`): set `verify` to a `SELECT` that shows the changed rows; it runs after the student's SQL and after `answer`, and those results are compared.
+- SQLite only. `build.py` runs every dataset, answer, tweak and `verify` in SQLite and refuses ones that fail, so MySQL, PostgreSQL or SQL Server syntax is caught. No `random()` or `'now'` dates: results must not change between runs.
+- Keep data small: a few tables, under about 50 rows each, with realistic names and values. The page holds it, and the student reads it.
+- A query that runs more than 8 seconds is stopped, and results over 5,000 rows are cut off with a hint about missing join conditions.
 
 ### written
 ```json

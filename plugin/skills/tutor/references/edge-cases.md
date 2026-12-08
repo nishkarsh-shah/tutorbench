@@ -23,4 +23,4 @@ Never stall and never fail silently. Say what's missing in one line, say what yo
 
 ## Building without Python
 
-Open `assets/player.html` (only in this case), replace `/*COURSE_TITLE*/` with the title and `/*COURSE_JSON*/` with the course JSON with every `<` written as `\u003c`, and check the file by hand against `references/course-format.md`. Check every number twice and say nothing was computed by script.
+Open `assets/player.html` (only in this case), replace `/*COURSE_TITLE*/` with the title and `/*COURSE_JSON*/` with the course JSON with every `<` written as `\u003c`, and check the file by hand against `references/course-format.md`. Check every number twice and say nothing was computed by script. For `sql` questions, nothing checks the answers or datasets either: keep queries simple, break every `ORDER BY` tie, and say so; the player still grades by running `answer`, so a broken one shows "Could not check" instead of a wrong verdict.

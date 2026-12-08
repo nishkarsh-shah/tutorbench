@@ -8,7 +8,7 @@ Type `/tutor`, share what you have for a course (a review sheet, syllabus, slide
 
 - a **day-by-day plan** up to your test date that skips your busy days
 - **lessons** for each topic: Bridge (links the idea to something you already know), Rule, worked Example, then Practice, with a graph or diagram only where words aren't enough
-- **graded practice** in your test's own format: multiple choice, numbers, tables, journal entries, ordering, matching, short and written answers, flashcards, and Python code that runs in the page
+- **graded practice** in your test's own format: multiple choice, numbers, tables, journal entries, ordering, matching, short and written answers, flashcards, and Python and SQL that run and are checked in the page (other languages are practised with short and written questions)
 - a **Weak spots** round built from the questions you got wrong
 - a **cheat sheet** you can download as a one- or two-page A4 PDF
 
@@ -58,6 +58,7 @@ Later, `tutor add: <new files or notes>` extends the same course and keeps your 
 - The page loads fonts from `fonts.googleapis.com` and `fonts.gstatic.com`.
 - The first time you download the cheat sheet, it loads the jsPDF library from `cdnjs.cloudflare.com`.
 - The first time you run a code question, it loads Python (Pyodide) and any packages the question needs, such as numpy, from `cdn.jsdelivr.net`.
+- The first time you run a SQL question, it loads SQLite (sql.js) from `cdnjs.cloudflare.com`. Your queries run in your browser and are not sent anywhere.
 - Nothing is sent to the author of Tutorbench or to any other server.
 
 ## What's inside

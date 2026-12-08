@@ -42,9 +42,15 @@ When you say you've studied a subject before (a re-sit, "I'm rusty", "took it la
 - Lessons open on the Rule instead of the Bridge, since you've seen the basics.
 - You can skip the check-in or retake it. Skipping changes nothing, and with the switch off you never see it.
 
-## Ten question types
+## Eleven question types
 
-Multiple choice, number, short answer, table, journal entries, ordering, matching, code (Python that runs in the browser, with numpy and pandas), written, and flashcard. Numeric answers are computed by a script, not recalled from memory, and checked against any answer key in your materials.
+Multiple choice, number, short answer, table, journal entries, ordering, matching, Python code, SQL, written, and flashcard.
+
+- **Python code** runs in your browser, with numpy and pandas, and is graded by tests.
+- **SQL** runs on a small practice database in your browser (SQLite), including inside Claude's viewer. You can see the tables, run a query as often as you like without being graded, then check it. Any query that gives the right result passes, and a second check on slightly changed data catches answers hard-coded to the rows you can see.
+- **Other languages** (Java, C++, R and so on) have no runner in the page, so they're practised with short-answer, ordering, multiple-choice and written questions about real code.
+
+Numeric answers are computed by a script, not recalled from memory, and checked against any answer key in your materials.
 
 ## How lessons are written
 
@@ -65,6 +71,7 @@ Most lessons are text, tables and worked examples. A topic gets a visual only wh
 - a refresher course without check-in questions in every lesson topic
 - a question that doesn't say where it comes from, or cites a file, page, slide or question that isn't in your materials
 - a visual without a description, with points outside its axes, or with a distance circle on stretched axes
+- a SQL question whose answer doesn't run in SQLite, uses random values or today's date, or gives a result that depends on how ties happen to fall
 
 It also warns about cheat-sheet characters the PDF can't print, and about Rules that read like cheat-sheet notes.
 
@@ -91,4 +98,4 @@ tutor/
 
 ## What the page loads
 
-The tutor page is a single file. It loads its fonts from Google Fonts, the PDF library (jsPDF) from cdnjs, and Python for code questions (Pyodide) from jsDelivr. Nothing you type is sent to them: your answers and progress stay in your browser.
+The tutor page is a single file. It loads its fonts from Google Fonts, the PDF library (jsPDF) and SQLite for SQL questions (sql.js) from cdnjs, and Python for code questions (Pyodide) from jsDelivr. Nothing you type is sent to them: your answers and progress stay in your browser.
