@@ -70,7 +70,13 @@ def blocks(src):
     if isinstance(src, list):
         src = "\n\n".join(src)
     out = []
-    for b in re.split(r'\n{2,}', str(src).replace('\r', '')):
+    parts = []
+    for c in re.split(r'\n{2,}', str(src).replace('\r', '')):
+        if parts and parts[-1].startswith('```') and len(re.findall(r'^```', parts[-1], re.M)) % 2:
+            parts[-1] += '\n\n' + c  # a code fence may contain blank lines
+        else:
+            parts.append(c)
+    for b in parts:
         L = b.split('\n')
         if not b.strip():
             continue
@@ -85,6 +91,8 @@ def blocks(src):
             out.append(('table', [[c.strip() for c in re.sub(r'^\||\|$', '', l.strip()).split('|')] for l in rows]))
         elif all(l.startswith('>') for l in L):
             out.append(('quote', ' '.join(re.sub(r'^>\s?', '', l) for l in L)))
+        elif all(re.match(r'^\s*\$\$.+\$\$\s*$', l) for l in L):
+            out.append(('p', [l.strip()[2:-2].strip() for l in L]))  # formula lines print as plain lines, like the player's PDF
         else:
             out.append(('p', L))
     return out

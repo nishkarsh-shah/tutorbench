@@ -91,6 +91,8 @@ a.row:hover .rt{text-decoration:underline;text-underline-offset:3px}
 .small{font-size:13px}
 .flag{background:linear-gradient(180deg,rgba(230,196,126,.10),rgba(230,196,126,.04));border:1px solid rgba(230,196,126,.28);box-shadow:var(--hi);border-radius:var(--r);padding:14px 18px;margin:0 0 14px;font-size:15px}
 .flag b{color:var(--warn);font-weight:600}
+.seg.lay{position:sticky;top:max(10px, var(--toph,0px));z-index:4;background:linear-gradient(180deg,rgba(20,21,27,.94),rgba(14,15,20,.9))}
+.fb .retry{display:block;margin-top:10px;padding:0}
 .seg{display:flex;gap:4px;padding:5px;background:var(--glass);border:1px solid var(--edge);box-shadow:var(--hi);border-radius:16px;margin:0 0 28px;overflow-x:auto;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
 .seg button{flex:1 0 auto;background:none;border:1px solid transparent;border-radius:12px;padding:9px 16px;color:var(--mute);cursor:pointer;min-height:42px;font-size:15px}
 .seg button:hover{color:var(--ink)}
@@ -98,9 +100,12 @@ a.row:hover .rt{text-decoration:underline;text-underline-offset:3px}
 .prose{max-width:68ch}
 .prose p{margin:0 0 14px}
 .prose ul,.prose ol{margin:0 0 14px;padding-left:22px}
-.prose li{margin:4px 0}
+.prose li{margin:8px 0}
+.prose .math{margin:4px 0 18px;text-align:center;font-size:19px;line-height:1.6;letter-spacing:.01em;color:var(--ink);overflow-wrap:anywhere}
+.prose .math div+div{margin-top:4px}
+td code{white-space:nowrap;overflow-wrap:normal}
 .prose strong{font-weight:600;color:#fff}
-.prose code,.q code{font:15px var(--mono);background:var(--well);border:1px solid var(--line);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.prose code,.q code{font:.88em var(--mono);background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
 .prose pre{font:15px/1.5 var(--mono);background:var(--well);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
 .prose blockquote{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);color:var(--ink)}
 .tw{overflow-x:auto;max-width:100%;width:fit-content;margin:0 0 16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
@@ -111,6 +116,20 @@ th{color:var(--mute);font-weight:500;font-size:13px;background:rgba(255,255,255,
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .layernav{display:flex;justify-content:space-between;gap:12px;margin-top:32px;flex-wrap:wrap}
 .brief{margin:0 0 22px}
+.vis{margin:20px 0 22px;padding:16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.vis svg.vp{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.vis .tk{fill:var(--mute);font-size:11px}.vis .ax{fill:var(--mute);font-size:12px}.vis .lb{fill:var(--ink);font-size:12px;font-weight:600}
+.vis .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:10px}.vis .key span{display:inline-flex;align-items:center;gap:6px}
+.vis figcaption{font-size:14px;color:var(--mute);margin-top:10px;line-height:1.5}
+.vsteps{list-style:none;margin:0;padding:0;counter-reset:vs}
+.vsteps li{counter-increment:vs;position:relative;padding:10px 14px 10px 46px;border:1px solid var(--edge);border-radius:12px;background:var(--glass2)}
+.vsteps li::before{content:counter(vs);position:absolute;left:14px;top:10px;width:22px;height:22px;border-radius:50%;background:rgba(124,200,255,.16);color:#7cc8ff;font-size:13px;font-weight:600;display:grid;place-items:center}
+.vsteps li+li{margin-top:26px}.vsteps li+li::after{content:'↓';position:absolute;left:50%;top:-24px;transform:translateX(-50%);color:var(--dim);font-size:16px}
+.vloop{margin-top:10px;color:var(--mute);font-size:14px}
+.vtime{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--edge)}
+.vtime li{position:relative;padding:0 0 14px 14px}.vtime li:last-child{padding-bottom:0}
+.vtime li::before{content:'';position:absolute;left:-25px;top:7px;width:12px;height:12px;border-radius:50%;background:#7cc8ff}
+.vtime b{display:block;color:var(--ink)}
 .q{position:relative;background:var(--glass);border:1px solid var(--edge);box-shadow:var(--hi);border-radius:24px;padding:clamp(20px,3vw,32px);margin:0 0 18px}
 .qh{display:flex;justify-content:space-between;gap:12px;color:var(--dim);font-size:13px;margin-bottom:12px}
 .qh .miss{color:var(--bad)}
@@ -286,7 +305,8 @@ function blocks(src){
   if (!src) return [];
   if (Array.isArray(src)) src = src.join('\n\n');
   const out=[];
-  for (const b of String(src).replace(/\r/g,'').split(/\n{2,}/)){
+  const parts=[]; for (const c of String(src).replace(/\r/g,'').split(/\n{2,}/)){ const last=parts[parts.length-1]; if (last!==undefined && /^```/.test(last) && (last.match(/^```/gm)||[]).length%2) parts[parts.length-1]=last+'\n\n'+c; else parts.push(c); }
+  for (const b of parts){
     const L=b.split('\n');
     if (!b.trim()) continue;
     if (b.startsWith('```')) out.push({t:'pre', text:b.replace(/^```\w*\n?/,'').replace(/\n?```$/,'')});
@@ -294,6 +314,7 @@ function blocks(src){
     else if (L.every(l=>/^\s*\d+[.)] /.test(l))) out.push({t:'ol', items:L.map(l=>l.replace(/^\s*\d+[.)] /,''))});
     else if (L.length>1 && L.every(l=>l.trim().startsWith('|'))) out.push({t:'table', rows:L.filter(l=>!/^\s*\|[\s:|-]+\|\s*$/.test(l)).map(l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))});
     else if (L.every(l=>l.startsWith('>'))) out.push({t:'quote', text:L.map(l=>l.replace(/^>\s?/,'')).join(' ')});
+    else if (L.every(l=>/^\s*\$\$.+\$\$\s*$/.test(l))) out.push({t:'math', lines:L.map(l=>l.trim().slice(2,-2).trim())});
     else out.push({t:'p', lines:L});
   }
   return out;
@@ -307,6 +328,7 @@ function md(src){
     : b.t==='ol' ? '<ol>'+b.items.map(i=>'<li>'+inl(i)+'</li>').join('')+'</ol>'
     : b.t==='table' ? (nc => '<div class="tw"><table><thead><tr>'+b.rows[0].map((c,i)=>'<th'+(nc[i]?' class="n"':'')+'>'+inl(c)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.slice(1).map(r=>'<tr>'+r.map((c,i)=>'<td'+(nc[i]?' class="n"':'')+'>'+inl(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>')(numCols(b.rows))
     : b.t==='quote' ? '<blockquote>'+inl(b.text)+'</blockquote>'
+    : b.t==='math' ? '<div class="math">'+b.lines.map(l=>'<div>'+inl(l)+'</div>').join('')+'</div>'
     : '<p>'+b.lines.map(inl).join('<br>')+'</p>').join('');
 }
 
@@ -466,7 +488,7 @@ function feedback(q, ok, msg, showSol=true, graded=true){
   const el = document.getElementById('fb-'+q.id); if(!el) return;
   const s = q.solution||q.explain;
   if (showSol && s) SHOWN[q.id] = true;
-  el.innerHTML = `<div class="fb ${ok===null?'info':ok?'ok':'bad'}"><b>${ok===null?'Solution':ok?'Correct':'Not yet'}</b>${msg?`<div class="prose">${md(msg)}</div>`:''}${showSol&&s?`<div class="sol prose">${md(s)}</div>`:''}${graded?srcHTML(q):''}</div>`;
+  el.innerHTML = `<div class="fb ${ok===null?'info':ok?'ok':'bad'}"><b>${ok===null?'Solution':ok?'Correct':'Not yet'}</b>${msg?`<div class="prose">${md(msg)}</div>`:''}${showSol&&s?`<div class="sol prose">${md(s)}</div>`:''}${graded?srcHTML(q):''}${graded||ok===null?`<button class="btn link retry" data-act="retry" data-q="${esc(q.id)}">Try again</button>`:''}</div>`;
 }
 function grade(q0){
   const q = live(q0); const id=q.id;
@@ -525,11 +547,13 @@ function selfgrade(q){
 const LOADED = {};
 const loadScript = src => LOADED[src] ||= new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>{ delete LOADED[src]; s.remove(); rej(new Error('Could not load a library. Are you offline?')); }; document.head.appendChild(s); });
 let PY=null;
+const inTime = (p, ms) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')), ms))]);
+const NOPY = 'Python couldn’t start here. Claude’s viewer can block it. To run code questions, open the tutor in your own browser: in Claude, choose Share → Export → HTML, then open the downloaded file. Everything else works here.';
 async function runCode(q){
   const el=document.getElementById('fb-'+q.id); el.innerHTML='<div class="fb info"><b>Running</b>Loading Python in your browser. The first run takes a few seconds.</div>';
   try{
-    if(!PY){ await loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js'); PY=await loadPyodide(); }
-    if(q.packages&&q.packages.length){ el.firstChild.lastChild.textContent='Loading '+q.packages.join(', ')+'. The first run takes a little longer.'; await PY.loadPackage(q.packages); }
+    if(!PY){ try { await inTime(loadScript('https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js'), 30000); PY=await inTime(loadPyodide(), 60000); } catch(e){ throw new Error(NOPY); } }
+    if(q.packages&&q.packages.length){ el.firstChild.lastChild.textContent='Loading '+q.packages.join(', ')+'. The first run takes a little longer.'; try { await inTime(PY.loadPackage(q.packages), 120000); } catch(e){ throw new Error(e.message==='timeout'?NOPY:String(e.message||e)); } }
     const code=val('in-'+q.id); const lines=[]; let pass=0;
     for(const t of q.tests){
       try{ PY.runPython('__ns = {}'); PY.globals.set('__src',code); PY.runPython('exec(__src, __ns)');
@@ -631,7 +655,7 @@ function drawSheet(secs, pt){
     doc.setFontSize(pt+1.6); tx(clean(s.title), X(), y + lh(pt+1.6)*0.76, 'helvetica', 'bold'); y += lh(pt+1.6) + 0.4;
     doc.setDrawColor(150,152,160); doc.setLineWidth(0.25); doc.line(X(), y, X()+CW, y); y += 1.3;
     for (const b of blocks(s.body)){
-      if (b.t==='p') { for (const l of b.lines) para(l, 0, pt); y+=0.9*G; }
+      if (b.t==='p' || b.t==='math') { for (const l of b.lines) para(l, 0, pt); y+=0.9*G; }
       else if (b.t==='ul' || b.t==='ol') { doc.setFont('helvetica','normal'); doc.setFontSize(pt); const ind = b.t==='ul' ? 3 : tw(b.items.length+'.') + 1.4; b.items.forEach((it,i) => { need(lh(pt)); doc.setFont('helvetica','normal'); doc.setFontSize(pt); doc.text(b.t==='ul'?'•':(i+1)+'.', X()+0.3, y+lh(pt)*0.76); para(it, ind, pt); y+=0.2*G; }); y+=0.8*G; }
       else if (b.t==='quote') { para(b.text, 2, pt); y+=0.9*G; }
       else if (b.t==='pre') { const p=pt-0.5; doc.setFont('courier','normal'); doc.setFontSize(p); for (const raw of clean(b.text).split('\n')) for (const l of (raw ? chop(raw, CW-2, 'courier') : [''])) { need(lh(p)); doc.setFontSize(p); tx(l, X()+1, y+lh(p)*0.76, 'courier'); y+=lh(p); } y+=0.9*G; }
@@ -670,7 +694,7 @@ const slug = s => (s||'tutor').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-
 function aboutHTML(){
   const exam = !LEARN;
   return `<div class="dlg about"><div role="dialog" aria-modal="true" aria-labelledby="abT">
-    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.0</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
+    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.2</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
     <div class="ab-sec"><h4>Your progress</h4>
       <p>Saved in this browser only. Download a copy to keep it safe or to move to another device.</p>
       <div class="acts"><button class="btn ghost" data-act="pexport">Download progress</button><button class="btn ghost" data-act="pimport">Restore from file</button><button class="btn ghost" data-act="reset">Reset</button></div>
@@ -805,12 +829,58 @@ function planView(){
 }
 const LAYERS=[['bridge','Bridge'],['rule','Rule'],['example','Example'],['practice','Practice']];
 function learnIndex(){ return `<h2>Learn</h2><p class="lede">${REFRESH?'You’ve studied this before, so each topic opens on the Rule. The Bridge is one tap away if you want it.':`Each topic goes Bridge, Rule, Example, then Practice. ${LEARN?'Go in order: each topic builds on the one before.':'Start with what’s certain to be tested.'}`}</p>${topicList()}`; }
+/* ---------- visuals: drawn here from checked data in the course file; text is escaped, numbers coerced, nothing from the course runs ---------- */
+const VCOL=['#22d2b4','#ff5c96','#7cc8ff','#e6c47e'], VSH=['circle','square','triangle','diamond'], VDASH=['','6 4','2 4','10 4 2 4'];
+const vnum = v => { const n=Number(v); return isFinite(n) ? n : 0; };
+const vfmt = n => String(+(+n).toFixed(6));
+function vticks(a){ const lo=vnum(a.min), hi=vnum(a.max); let st=vnum(a.step);
+  if(!(st>0) || (hi-lo)/st>12){ const raw=(hi-lo)/6, m=10**Math.floor(Math.log10(raw)); st=[1,2,5,10].map(k=>k*m).find(k=>raw<=k)||10*m; }
+  const out=[]; for(let v=Math.ceil(lo/st-1e-9)*st; v<=hi+1e-9; v+=st) out.push(+v.toFixed(10)); return out; }
+function vshape(sh, x, y, col, r=6){
+  if(sh==='square') return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" fill="${col}"/>`;
+  if(sh==='triangle') return `<path d="M${x},${y-r-1}L${x+r+1},${y+r}L${x-r-1},${y+r}Z" fill="${col}"/>`;
+  if(sh==='diamond') return `<path d="M${x},${y-r-1}L${x+r+1},${y}L${x},${y+r+1}L${x-r-1},${y}Z" fill="${col}"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/>`; }
+function plotSVG(v){
+  const X=v.x||{}, Y=v.y||{}, x0=vnum(X.min), x1=vnum(X.max), y0=vnum(Y.min), y1=vnum(Y.max), xr=(x1-x0)||1, yr=(y1-y0)||1;
+  const Lm=Y.label?46:34, B=X.label?40:24, T=12, R=14; let pw=300, ph=220;
+  if(v.equal){ const u=Math.min(300/xr, 260/yr); pw=xr*u; ph=yr*u; }
+  const W=Lm+pw+R, H=T+ph+B, sx=x=>Lm+(vnum(x)-x0)/xr*pw, sy=y=>T+(y1-vnum(y))/yr*ph, f=n=>+n.toFixed(2);
+  const o=[`<svg class="vp" viewBox="0 0 ${f(W)} ${f(H)}" aria-hidden="true"><clipPath id="vclip"><rect x="${Lm}" y="${T}" width="${f(pw)}" height="${f(ph)}"/></clipPath>`];
+  for(const t of vticks(X)) o.push(`<line x1="${f(sx(t))}" y1="${T}" x2="${f(sx(t))}" y2="${f(T+ph)}" stroke="rgba(255,255,255,.07)"/><text x="${f(sx(t))}" y="${f(T+ph+15)}" class="tk" text-anchor="middle">${vfmt(t)}</text>`);
+  for(const t of vticks(Y)) o.push(`<line x1="${Lm}" y1="${f(sy(t))}" x2="${f(Lm+pw)}" y2="${f(sy(t))}" stroke="rgba(255,255,255,.07)"/><text x="${Lm-7}" y="${f(sy(t)+4)}" class="tk" text-anchor="end">${vfmt(t)}</text>`);
+  if(x0<0&&x1>0) o.push(`<line x1="${f(sx(0))}" y1="${T}" x2="${f(sx(0))}" y2="${f(T+ph)}" stroke="rgba(255,255,255,.28)"/>`);
+  if(y0<0&&y1>0) o.push(`<line x1="${Lm}" y1="${f(sy(0))}" x2="${f(Lm+pw)}" y2="${f(sy(0))}" stroke="rgba(255,255,255,.28)"/>`);
+  if(X.label) o.push(`<text x="${f(Lm+pw/2)}" y="${f(H-4)}" class="ax" text-anchor="middle">${esc(X.label)}</text>`);
+  if(Y.label) o.push(`<text transform="translate(13,${f(T+ph/2)}) rotate(-90)" class="ax" text-anchor="middle">${esc(Y.label)}</text>`);
+  for(const m of v.marks||[]){ const lb=m.label?esc(m.label):'';
+    if(m.type==='circle'){ const u=pw/xr; o.push(`<circle cx="${f(sx(m.at[0]))}" cy="${f(sy(m.at[1]))}" r="${f(vnum(m.r)*u)}" fill="rgba(124,200,255,.08)" stroke="#7cc8ff" stroke-dasharray="4 4" clip-path="url(#vclip)"/>`); }
+    if(m.type==='vline') o.push(`<line x1="${f(sx(m.x))}" y1="${T}" x2="${f(sx(m.x))}" y2="${f(T+ph)}" stroke="#7cc8ff" stroke-dasharray="5 4"/>`+(lb?`<text x="${f(sx(m.x)+5)}" y="${T+12}" class="lb">${lb}</text>`:''));
+    if(m.type==='hline') o.push(`<line x1="${Lm}" y1="${f(sy(m.y))}" x2="${f(Lm+pw)}" y2="${f(sy(m.y))}" stroke="#7cc8ff" stroke-dasharray="5 4"/>`+(lb?`<text x="${f(Lm+pw-4)}" y="${f(sy(m.y)-6)}" class="lb" text-anchor="end">${lb}</text>`:''));
+  }
+  (v.series||[]).forEach((s,i)=>{ const col=VCOL[i%4], pts=(s.points||[]).filter(p=>Array.isArray(p));
+    if(s.type==='line') o.push(`<polyline points="${pts.map(p=>f(sx(p[0]))+','+f(sy(p[1]))).join(' ')}" fill="none" clip-path="url(#vclip)" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"${VDASH[i%4]?` stroke-dasharray="${VDASH[i%4]}"`:''}/>`);
+    else for(const p of pts) o.push(vshape(VSH[i%4], f(sx(p[0])), f(sy(p[1])), col)); });
+  for(const m of v.marks||[]) if(m.type==='point'){ const x=f(sx(m.at[0])), y=f(sy(m.at[1]));
+    o.push(`<path d="M${x-7},${y}h14M${x},${y-7}v14" stroke="var(--ink)" stroke-width="2.5"/>`+(m.label?`<text x="${f(x+9)}" y="${f(y-8)}" class="lb"${x>Lm+pw*0.75?` text-anchor="end" dx="-18"`:''}>${esc(m.label)}</text>`:'')); }
+  o.push('</svg>');
+  const key=(v.series||[]).map((s,i)=>s.label?`<span><svg width="14" height="14" aria-hidden="true">${s.type==='line'?`<line x1="0" y1="7" x2="14" y2="7" stroke="${VCOL[i%4]}" stroke-width="2.5"${VDASH[i%4]?` stroke-dasharray="${VDASH[i%4]==='6 4'?'4 2':VDASH[i%4]==='2 4'?'2 2':'5 2 1 2'}"`:''}/>`:vshape(VSH[i%4],7,7,VCOL[i%4],5)}</svg>${esc(s.label)}</span>`:'')
+    .concat((v.marks||[]).filter(m=>m.key).map(m=>`<span>${m.type==='point'?'＋':m.type==='circle'?'◌':'┆'} ${esc(m.key)}</span>`)).join('');
+  return o.join('')+(key?`<div class="key">${key}</div>`:'');
+}
+function visHTML(v){
+  if(!v||!v.alt) return '';
+  const body = v.kind==='plot' ? plotSVG(v)
+    : v.kind==='steps' ? `<ol class="vsteps">${(v.items||[]).map(x=>`<li>${inl(String(x))}</li>`).join('')}</ol>${v.loop?`<p class="vloop">↺ Then back to step 1</p>`:''}`
+    : v.kind==='timeline' ? `<ol class="vtime">${(v.events||[]).map(e=>`<li><b>${esc(e.when)}</b>${inl(String(e.what||''))}</li>`).join('')}</ol>` : '';
+  return body ? `<figure class="vis">${body}<figcaption>${esc(v.alt)}</figcaption></figure>` : '';
+}
 function topicView(t){
   const L=LAYERS.filter(([k])=>k==='practice'?(t.questions||[]).length:t[k]); if(!L.length) return learnIndex();
   const li=Math.min(P.lay[t.id] ?? (REFRESH ? Math.max(0, L.findIndex(([k])=>k==='rule')) : 0), L.length-1); const [k]=L[li]; const all=topics(); const nx=all[all.indexOf(t)+1];
-  const content = k==='practice' ? (t.brief?`<div class="brief prose">${md(t.brief)}</div>`:'')+(t.questions||[]).map(q=>qHTML(q,{label:'Practice'})).join('') : `<div class="prose">${md(t[k])}</div>${k==='rule'&&t.traps&&t.traps.length?`<div class="sec"><h3>${LEARN?'Common mistakes':'Traps'}</h3><div class="prose"><ul>${t.traps.map(x=>`<li>${inl(x)}</li>`).join('')}</ul></div></div>`:''}`;
+  const content = k==='practice' ? (t.brief?`<div class="brief prose">${md(t.brief)}</div>`:'')+(t.questions||[]).map(q=>qHTML(q,{label:'Practice'})).join('') : `<div class="prose">${md(t[k])}</div>${t.visual&&(t.visual.layer||'rule')===k?visHTML(t.visual):''}${k==='rule'&&t.traps&&t.traps.length?`<div class="sec"><h3>${LEARN?'Common mistakes':'Traps'}</h3><div class="prose"><ul>${t.traps.map(x=>`<li>${inl(x)}</li>`).join('')}</ul></div></div>`:''}`;
   return `<p class="muted" style="margin:0 0 10px"><a href="#learn" style="text-decoration:none">${esc(t.group||'Learn')}</a>${tagH(t)?' · '+tagH(t):''}</p><h2>${esc(t.title)}</h2>${t.summary?`<p class="lede">${esc(t.summary)}</p>`:''}${known(t)?'<p class="muted" style="margin:-6px 0 18px">Your check-in says you still know this. A quick look at the Rule and a question or two is enough.</p>':''}
-  ${L.length>1?`<div class="seg" role="group" aria-label="Layers">${L.map(([kk,ll],i)=>`<button aria-pressed="${i===li}" data-act="layer" data-t="${esc(t.id)}" data-i="${i}">${ll}</button>`).join('')}</div>`:''}
+  ${L.length>1?`<div class="seg lay" role="group" aria-label="Layers">${L.map(([kk,ll],i)=>`<button aria-pressed="${i===li}" data-act="layer" data-t="${esc(t.id)}" data-i="${i}">${ll}</button>`).join('')}</div>`:''}
   ${content}
   <div class="layernav">${li>0?`<button class="btn ghost" data-act="layer" data-t="${esc(t.id)}" data-i="${li-1}">Back to ${L[li-1][1]}</button>`:'<span></span>'}${li<L.length-1?`<button class="btn" data-act="layer" data-t="${esc(t.id)}" data-i="${li+1}">Next: ${L[li+1][1]}</button>`:nx?`<a class="btn" href="#learn-${esc(nx.id)}">Next topic: ${esc(nx.title)}</a>`:`<a class="btn" href="#final">Go to weak-spots round</a>`}</div>`;
 }
@@ -850,16 +920,44 @@ function sheetView(){
 }
 function emptyView(){ return `<svg width="56" height="56" aria-hidden="true" style="margin-bottom:14px"><use href="#tb-logo"/></svg><h2>No course loaded</h2><p class="lede">This page is the Tutorbench player. The Tutorbench skill fills it with a course built from your own materials.</p>`; }
 
+/* ---------- keep each question's on-screen state when the page redraws (in memory, this visit only) ---------- */
+const SNAP = {}, LSCROLL = {};
+function snapQs(){
+  document.querySelectorAll('#main .q[id^="q-"]').forEach(el => {
+    if (el.dataset.ci) return;
+    const id = el.id.slice(2), fb = document.getElementById('fb-'+id);
+    const fields = [...el.querySelectorAll('input[id],select[id],textarea[id]')];
+    const touched = (fb && fb.innerHTML.trim()) || fields.some(x => x.type==='checkbox' || x.type==='radio' ? x.checked : x.value !== x.defaultValue);
+    if (!touched) { delete SNAP[id]; return; }
+    SNAP[id] = { f: fields.map(x => [x.id, x.value, x.checked, x.className]),
+                 o: [...el.querySelectorAll('.opt,.ord li')].map(x => [x.className, !!x.disabled]),
+                 fb: fb ? fb.innerHTML : '', sh: !!SHOWN[id] };
+  });
+}
+function restoreQs(){
+  document.querySelectorAll('#main .q[id^="q-"]').forEach(el => {
+    if (el.dataset.ci) return;
+    const id = el.id.slice(2), s = SNAP[id]; if (!s) return;
+    for (const [fid, v, c, cls] of s.f){ const x = document.getElementById(fid); if (x && el.contains(x)) { x.value = v; x.checked = c; x.className = cls; } }
+    const o = el.querySelectorAll('.opt,.ord li');
+    if (o.length === s.o.length) o.forEach((x, i) => { x.className = s.o[i][0]; if ('disabled' in x) x.disabled = s.o[i][1]; });
+    const fb = document.getElementById('fb-'+id); if (fb) fb.innerHTML = s.fb;
+    if (s.sh) SHOWN[id] = true;
+  });
+}
+
 /* ---------- routing ---------- */
 function route(){
   if(!C||!C.topics){ $('#rail').innerHTML=''; $('#top').innerHTML=''; $('#main').innerHTML=emptyView(); document.title='Tutorbench'; return; }
-  const h=(location.hash||'#plan').slice(1);
+  snapQs(); const h=(location.hash||'#plan').slice(1);
   INCI=false; let html; if(h==='checkin'&&REFRESH&&CIQ.length){ CUR='plan'; INCI=true; html=ciView(); }
   else if(h.startsWith('learn-')){ const t=topics().find(x=>x.id===h.slice(6)); CUR='learn'; html=t?topicView(t):learnIndex(); }
   else { CUR=NAV.some(n=>n[0]===h)?h:'plan'; html={plan:planView,learn:learnIndex,practice:practiceView,final:finalView,sheet:sheetView}[CUR](); }
   for (const k in SHOWN) delete SHOWN[k];
-  $('#main').innerHTML=html; paintChrome();
+  $('#main').innerHTML=html; restoreQs(); paintChrome(); setTopH();
 }
+function setTopH(){ const t=document.getElementById('top'); document.documentElement.style.setProperty('--toph', (t ? t.offsetHeight : 0)+'px'); }
+addEventListener('resize', setTopH);
 function refresh(keepScroll=true){ const y=scrollY; route(); if(keepScroll) scrollTo(0,y); }
 addEventListener('hashchange',()=>{ route(); scrollTo(0,0); });
 
@@ -870,12 +968,13 @@ document.addEventListener('click',e=>{
   else if(a==='check') grade(q);
   else if(a==='hint'){ HINT[q.id]=(HINT[q.id]||0)+1; const qq=live(q); document.getElementById('hn-'+q.id).insertAdjacentHTML('beforeend',`<div class="hint"><b>Hint ${HINT[q.id]}</b>${inl(qq.hints[HINT[q.id]-1])}</div>`); if(HINT[q.id]>=qq.hints.length) b.remove(); }
   else if(a==='reveal'){ feedback(live(q),null,''); }
+  else if(a==='retry'){ delete SNAP[q.id]; delete SHOWN[q.id]; rerender(q); }
   else if(a==='variant'){ delete SHOWN[q.id]; VAR[q.id]=((VAR[q.id]||0)+1)%((q.variants||[]).length+1); rerender(q); }
   else if(a==='mv'){ const arr=ORD[q.id]; const p=+b.dataset.p, d=+b.dataset.d, n=p+d; if(n<0||n>=arr.length) return; [arr[p],arr[n]]=[arr[n],arr[p]]; rerender(q); document.querySelector(`#q-${CSS.escape(q.id)} [data-p="${n}"][data-d="${d}"]`)?.focus(); }
   else if(a==='flip'){ FLIP[q.id]=!FLIP[q.id]; rerender(q); }
   else if(a==='knew'){ const ok=b.dataset.ok==='1'; record(q.id,ok); feedback(q,ok,ok?'':'It will come back in Weak spots.',false); }
   else if(a==='selfgrade') selfgrade(q);
-  else if(a==='layer'){ P.lay[b.dataset.t]=+b.dataset.i; save(); refresh(false); $('#main').scrollIntoView({block:'start'}); }
+  else if(a==='layer'){ const t=b.dataset.t, cur=document.querySelector('.seg.lay [aria-pressed="true"]'); if(cur) LSCROLL[t+':'+cur.dataset.i]=scrollY; P.lay[t]=+b.dataset.i; save(); refresh(false); const y=LSCROLL[t+':'+b.dataset.i]; if(y!=null) scrollTo(0,y); else $('#main').scrollIntoView({block:'start'}); }
   else if(a==='pnav'){ const d=+b.dataset.d; if(PQ.i+d>=PQ.list.length){ P.seed=(P.seed||0)+1; save(); buildQueue(); } else PQ.i=Math.max(0,PQ.i+d); refresh(false); }
   else if(a==='ck'){ P.done['ck'+b.dataset.i]=b.checked; save(); }
   else if(a==='pdf') downloadSheet(b);
@@ -894,7 +993,14 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{ if(e.target.id==='pimp'){ importProgress(e.target.files&&e.target.files[0]); e.target.value=''; return; } if(e.target.id==='pf'){ PQ.filter=e.target.value; buildQueue(); refresh(false); } });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#dlg').innerHTML){ $('#dlg').innerHTML=''; return; }
-  if(e.key==='Tab'&&e.target.matches('textarea.code')){ e.preventDefault(); const t=e.target,s=t.selectionStart; t.setRangeText('    ',s,t.selectionEnd,'end'); return; }
+  if(e.target.matches('textarea.code')){ const t=e.target, a=t.selectionStart, v=t.value, ls=v.lastIndexOf('\n',a-1)+1;
+    if(e.key==='Escape'){ t.dataset.out='1'; return; }
+    if(e.key==='Tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ if(t.dataset.out){ delete t.dataset.out; return; } e.preventDefault();
+      if(e.shiftKey){ const m=v.slice(ls).match(/^ {1,4}/); if(m) t.setRangeText('',ls,ls+m[0].length,'preserve'); } else t.setRangeText('    ',a,t.selectionEnd,'end'); return; }
+    delete t.dataset.out;
+    if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){ e.preventDefault(); const line=v.slice(ls,a);
+      t.setRangeText('\n'+(line.match(/^[ \t]*/)[0])+(/:\s*(#.*)?$/.test(line)?'    ':''),a,t.selectionEnd,'end'); return; }
+  }
   if((CUR!=='practice'&&!INCI)||e.target.tagName==='TEXTAREA') return;
   if(e.key==='Enter'&&e.target.matches('input,select')){ const c=document.querySelector('.q.big [data-act="check"]'); if(c){ e.preventDefault(); c.click(); } }
   if(e.key==='ArrowRight'&&!e.target.matches('input,select,textarea')){ document.querySelector('[data-act="pnav"][data-d="1"]')?.click(); }

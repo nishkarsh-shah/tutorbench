@@ -67,6 +67,8 @@ def check(course):
             W(f"topic {tid}: no practice questions")
         for q in qs:
             check_q(q, tid, seen, E, W)
+    visual_checks(course, E, W)
+    readability_checks(course, W)
     refresher_checks(course, E, W)
     source_checks(course, E, W)
     if course.get("sheetPages") not in (None, 1, 2):
@@ -159,62 +161,207 @@ def source_checks(course, E, W):
         W("sources have no 'unit', so questions can't show where they come from. Give each source an id, a unit and its range "
           "(see 'Sources and references' in references/course-format.md), then a 'ref' on every question")
     qs = [(t, q) for t in course.get("topics", []) for q in t.get("questions", [])]
-    beyond = 0
-    for t, q in qs:
-        where = f"question {q.get('id', '?')} ({t.get('id', '?')})"
-        ref, by = q.get("ref"), q.get("beyond")
-        if by is not None and (not isinstance(by, str) or not by.strip()):
-            E(f"{where}: beyond must be a short note, such as \"standard Calc 1: your files don't cover related rates\"")
-            continue
-        if not cited:
-            if ref is not None or by is not None:
-                E(f"{where}: has 'ref' or 'beyond', but no source has a unit, so there is nothing to cite. Add id, unit and range to the sources")
-            continue
-        if ref is None and by is None:
-            E(f"{where}: say where this comes from: 'ref' to the page, slide, question, image or section it uses, "
-              "or 'beyond' if your materials don't cover it")
-            continue
-        if ref is not None and by is not None:
-            E(f"{where}: use 'ref' or 'beyond', not both")
-            continue
-        if by is not None:
-            beyond += 1
-            if len(by) > 140:
-                W(f"{where}: keep 'beyond' short (one line)")
-            continue
-        refs = ref if isinstance(ref, list) else [ref]
-        if not refs:
-            E(f"{where}: ref is empty")
-        for r in refs:
-            if not isinstance(r, dict) or "src" not in r or "at" not in r:
-                E(f"{where}: each ref needs 'src' (a source id) and 'at' (where in it)")
-                continue
-            if r.get("note") is not None and not isinstance(r["note"], str):
-                E(f"{where}: a ref's note must be text")
-            s = cited.get(r["src"])
-            if not s:
-                E(f"{where}: ref cites '{r['src']}', which is not a source id with a unit")
-                continue
-            at = r["at"]
-            if s["unit"] == "section":
-                names = {x.strip().lower() for x in s["sections"]}
-                if not isinstance(at, str) or at.strip().lower() not in names:
-                    E(f"{where}: '{at}' is not one of the sections listed for '{s['name']}'")
-                continue
-            m = SPAN.match(str(at)) if isinstance(at, (int, str)) and not isinstance(at, bool) else None
-            if not m:
-                E(f"{where}: 'at' for '{s['name']}' must be a {s['unit']} number or a range like 8-10")
-                continue
-            a, b = int(m.group(1)), int(m.group(2) or m.group(1))
-            lo, hi = s.get("first", 1), s["last"]
-            if b < a:
-                E(f"{where}: range {at} runs backwards")
-            elif a < lo or b > hi:
-                E(f"{where}: {s['unit']}{'s' if b > a else ''} {a}{f'-{b}' if b > a else ''} {'are' if b > a else 'is'} outside '{s['name']}', which runs from {lo} to {hi}")
+    beyond = sum(where_from(q, f"question {q.get('id', '?')} ({t.get('id', '?')})", cited, E, W) == "beyond" for t, q in qs)
+    for t in course.get("topics", []):
+        if isinstance(t.get("visual"), dict):
+            where_from(t["visual"], f"topic {t.get('id', '?')}: visual", cited, E, W)
     if cited and qs and beyond > len(qs) / 3:
         W(f"{beyond} of {len(qs)} questions go beyond the materials. Base more of them on what the student shared, "
           "or check that the sources list is complete")
     return beyond if cited else None
+
+
+def where_from(item, where, cited, E, W):
+    """Check one question's or visual's 'ref' or 'beyond'. Returns 'beyond' when it goes past the materials."""
+    ref, by = item.get("ref"), item.get("beyond")
+    if by is not None and (not isinstance(by, str) or not by.strip()):
+        E(f"{where}: beyond must be a short note, such as \"standard Calc 1: your files don't cover related rates\"")
+        return
+    if not cited:
+        if ref is not None or by is not None:
+            E(f"{where}: has 'ref' or 'beyond', but no source has a unit, so there is nothing to cite. Add id, unit and range to the sources")
+        return
+    if ref is None and by is None:
+        E(f"{where}: say where this comes from: 'ref' to the page, slide, question, image or section it uses, "
+          "or 'beyond' if your materials don't cover it")
+        return
+    if ref is not None and by is not None:
+        E(f"{where}: use 'ref' or 'beyond', not both")
+        return
+    if by is not None:
+        if len(by) > 140:
+            W(f"{where}: keep 'beyond' short (one line)")
+        return "beyond"
+    refs = ref if isinstance(ref, list) else [ref]
+    if not refs:
+        E(f"{where}: ref is empty")
+    for r in refs:
+        if not isinstance(r, dict) or "src" not in r or "at" not in r:
+            E(f"{where}: each ref needs 'src' (a source id) and 'at' (where in it)")
+            continue
+        if r.get("note") is not None and not isinstance(r["note"], str):
+            E(f"{where}: a ref's note must be text")
+        s = cited.get(r["src"])
+        if not s:
+            E(f"{where}: ref cites '{r['src']}', which is not a source id with a unit")
+            continue
+        at = r["at"]
+        if s["unit"] == "section":
+            names = {x.strip().lower() for x in s["sections"]}
+            if not isinstance(at, str) or at.strip().lower() not in names:
+                E(f"{where}: '{at}' is not one of the sections listed for '{s['name']}'")
+            continue
+        m = SPAN.match(str(at)) if isinstance(at, (int, str)) and not isinstance(at, bool) else None
+        if not m:
+            E(f"{where}: 'at' for '{s['name']}' must be a {s['unit']} number or a range like 8-10")
+            continue
+        a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+        lo, hi = s.get("first", 1), s["last"]
+        if b < a:
+            E(f"{where}: range {at} runs backwards")
+        elif a < lo or b > hi:
+            E(f"{where}: {s['unit']}{'s' if b > a else ''} {a}{f'-{b}' if b > a else ''} {'are' if b > a else 'is'} outside '{s['name']}', which runs from {lo} to {hi}")
+
+
+VKINDS = {"plot", "steps", "timeline"}
+MARKS = {"point", "circle", "vline", "hline"}
+
+
+def visual_checks(course, E, W):
+    """Visuals are rare and data-only: the player draws them, so check every field it reads."""
+    tops = course.get("topics", [])
+    vis = [(t, t["visual"]) for t in tops if t.get("visual") is not None]
+    for t, v in vis:
+        where = f"topic {t.get('id', '?')}: visual"
+        if not isinstance(v, dict):
+            E(f"{where} must be an object")
+            continue
+        kind, alt = v.get("kind"), v.get("alt")
+        if kind not in VKINDS:
+            E(f"{where}: kind must be one of {sorted(VKINDS)}")
+            continue
+        if not isinstance(alt, str) or not alt.strip():
+            E(f"{where}: needs 'alt', one or two sentences saying what it shows and what to notice")
+        elif len(alt) > 300:
+            W(f"{where}: keep 'alt' to one or two sentences")
+        layer = v.get("layer", "rule")
+        if layer not in ("rule", "example") or not t.get(layer):
+            E(f"{where}: layer must be 'rule' or 'example', and the topic needs that layer")
+        short = lambda x, n: isinstance(x, str) and x.strip() and len(x) <= n
+        if kind == "steps":
+            items = v.get("items")
+            if not isinstance(items, list) or not 2 <= len(items) <= 8 or not all(short(x, 90) for x in items):
+                E(f"{where}: steps needs 'items', 2 to 8 short lines (90 characters at most)")
+            if v.get("loop") not in (None, True, False):
+                E(f"{where}: loop must be true or false")
+        elif kind == "timeline":
+            ev = v.get("events")
+            if not isinstance(ev, list) or not 2 <= len(ev) <= 10 or not all(
+                    isinstance(e, dict) and short(e.get("when"), 24) and short(e.get("what"), 110) for e in ev):
+                E(f"{where}: timeline needs 'events', 2 to 10 of {{when, what}} (when: 24 characters at most, what: 110)")
+        else:
+            axes = {}
+            for a in ("x", "y"):
+                ax = v.get(a)
+                if not isinstance(ax, dict) or not is_num(ax.get("min")) or not is_num(ax.get("max")) or ax["min"] >= ax["max"]:
+                    E(f"{where}: '{a}' needs numbers 'min' and 'max', with min below max")
+                    continue
+                if ax.get("label") is not None and not short(ax["label"], 30):
+                    E(f"{where}: the {a} label must be short text (30 characters at most)")
+                if ax.get("step") is not None and (not is_num(ax["step"]) or ax["step"] <= 0 or (ax["max"] - ax["min"]) / ax["step"] > 12):
+                    E(f"{where}: {a} step must be a positive number giving 12 gridlines or fewer")
+                axes[a] = ax
+            if len(axes) < 2:
+                continue
+            inside = lambda x, y: axes["x"]["min"] <= x <= axes["x"]["max"] and axes["y"]["min"] <= y <= axes["y"]["max"]
+            pair = lambda p: isinstance(p, list) and len(p) == 2 and all(is_num(c) for c in p)
+            series = v.get("series") or []
+            if not isinstance(series, list) or not 1 <= len(series) <= 4:
+                E(f"{where}: plot needs 'series', 1 to 4 of them")
+                series = []
+            total = 0
+            for i, sr in enumerate(series):
+                sw = f"{where} series {i + 1}"
+                if not isinstance(sr, dict) or sr.get("type") not in ("points", "line"):
+                    E(f"{sw}: type must be 'points' or 'line'")
+                    continue
+                pts = sr.get("points")
+                if not isinstance(pts, list) or not pts or not all(pair(p) for p in pts):
+                    E(f"{sw}: points must be a list of [x, y] number pairs, computed by your script")
+                    continue
+                total += len(pts)
+                if sr["type"] == "line" and len(pts) < 2:
+                    E(f"{sw}: a line needs at least 2 points")
+                out = [p for p in pts if not inside(*p)]
+                if out and sr["type"] == "points":
+                    E(f"{sw}: {len(out)} point(s) fall outside the axes, e.g. {out[0]}. Widen min/max")
+                if sr.get("label") is not None and not short(sr["label"], 30):
+                    E(f"{sw}: label must be short text")
+                if len(series) > 1 and not sr.get("label"):
+                    E(f"{sw}: with more than one series, each needs a 'label' for the key")
+            if total > 400:
+                E(f"{where}: {total} points is too many; 400 at most")
+            marks = v.get("marks") or []
+            if not isinstance(marks, list) or len(marks) > 6:
+                E(f"{where}: marks must be a list of 6 at most")
+                marks = []
+            for m in marks:
+                mt = m.get("type") if isinstance(m, dict) else None
+                if mt not in MARKS:
+                    E(f"{where}: each mark's type must be one of {sorted(MARKS)}")
+                    continue
+                for f in ("label", "key"):
+                    if m.get(f) is not None and not short(m[f], 30):
+                        E(f"{where}: a mark's {f} must be short text")
+                if mt in ("point", "circle"):
+                    if not pair(m.get("at")) or not inside(*m["at"]):
+                        E(f"{where}: a {mt} mark needs 'at', an [x, y] pair inside the axes")
+                if mt == "circle":
+                    if not is_num(m.get("r")) or m["r"] <= 0:
+                        E(f"{where}: a circle mark needs a positive radius 'r'")
+                    if v.get("equal") is not True:
+                        E(f"{where}: a circle shows distance, so set \"equal\": true or the axes would stretch it")
+                if mt == "vline" and not (is_num(m.get("x")) and axes["x"]["min"] <= m["x"] <= axes["x"]["max"]):
+                    E(f"{where}: a vline needs 'x' inside the x axis")
+                if mt == "hline" and not (is_num(m.get("y")) and axes["y"]["min"] <= m["y"] <= axes["y"]["max"]):
+                    E(f"{where}: an hline needs 'y' inside the y axis")
+            if v.get("equal") not in (None, True, False):
+                E(f"{where}: equal must be true or false")
+            elif v.get("equal"):
+                xr, yr = axes["x"]["max"] - axes["x"]["min"], axes["y"]["max"] - axes["y"]["min"]
+                if max(xr / yr, yr / xr) > 4:
+                    E(f"{where}: with equal axes, the x and y ranges must be within 4x of each other, or the plot is too thin to read")
+    if len(vis) > max(3, len(tops) // 8):
+        W(f"{len(vis)} of {len(tops)} topics have a visual. Visuals are for the few ideas words can't teach well; "
+          "remove the ones a sentence or table already covers")
+
+
+COMBINING = re.compile("[\u0300-\u036f]")
+
+
+def readability_checks(course, W):
+    """Lessons teach; the cheat sheet compresses. Warn, grouped by problem, when lessons read like cheat-sheet notes."""
+    found = {}
+    add = lambda msg, tid: found.setdefault(msg, []).append(tid)
+    for t in course.get("topics", []):
+        tid = t.get("id", "?")
+        if any(isinstance(t.get(k), str) and COMBINING.search(t[k]) for k in ("bridge", "rule", "example")):
+            add("use a combining accent (like the hat in p̂), which many fonts draw out of place. "
+                "Write it in words (\"p, the predicted probability\") or use a ready-made letter", tid)
+        rule = t.get("rule")
+        if not isinstance(rule, str) or not rule.strip():
+            continue
+        if re.match(r"^([-*] |\d+[.)] |\||\$\$|```)", rule.strip()):
+            add("have a Rule that starts with a list or formula. Start with one plain sentence saying what it does", tid)
+        bullets = [l.strip()[2:] for l in rule.split("\n") if re.match(r"^\s*[-*] ", l)]
+        if any(len(x.split()) > 30 for x in bullets):
+            add("have a Rule bullet over 30 words. Give each idea its own bullet", tid)
+        if any(x.count("→") > 2 for x in bullets):
+            add("have a Rule bullet with more than two arrows. Say it in words", tid)
+        if any(len(re.findall(r"`[^`]+`", l)) > 2 for l in rule.split("\n")):
+            add("have more than two code snippets on one Rule line. Put code details in a small 'In code' table or the Example", tid)
+    for msg, ids in found.items():
+        W(f"{len(ids)} topic(s) ({', '.join(ids[:6])}{', …' if len(ids) > 6 else ''}) {msg}")
 
 
 FIT = {}

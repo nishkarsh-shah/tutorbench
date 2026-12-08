@@ -7,7 +7,7 @@
 Type `/tutor`, share what you have for a course (a review sheet, syllabus, slides, notes, or just the course name and test date), and Claude builds you a private study page as a Claude artifact. It has:
 
 - a **day-by-day plan** up to your test date that skips your busy days
-- **lessons** for each topic: Bridge (links the idea to something you already know), Rule, worked Example, then Practice
+- **lessons** for each topic: Bridge (links the idea to something you already know), Rule, worked Example, then Practice, with a graph or diagram only where words aren't enough
 - **graded practice** in your test's own format: multiple choice, numbers, tables, journal entries, ordering, matching, short and written answers, flashcards, and Python code that runs in the page
 - a **Weak spots** round built from the questions you got wrong
 - a **cheat sheet** you can download as a one- or two-page A4 PDF
