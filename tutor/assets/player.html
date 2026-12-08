@@ -197,6 +197,10 @@ textarea.code{font:15px/1.5 var(--mono);min-height:180px;tab-size:4}
 .rub label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .rub input,.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--cy);flex:none}
 pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var(--mute)}
+.res{margin:12px 0 0}.res .tw{margin:6px 0 0}.res table{font:13px/1.45 var(--mono)}.res th{font:600 12px/1.4 var(--mono)}.res td{white-space:nowrap}.res .nul{color:var(--mute);font-style:italic}
+.res>p{margin:0;color:var(--mute);font-size:14px}.sqlrun{margin-top:14px}.sqlrun:empty{display:none}
+.schema{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:rgba(255,255,255,.02);font-size:14px}
+.schema summary{cursor:pointer;color:var(--mute)}.schema summary b{color:var(--ink);font-weight:600}.schema h5{margin:14px 0 2px;font:600 13px/1.4 var(--mono)}.schema h5 span{color:var(--mute);font-weight:400}.schema .cols{margin:0;color:var(--mute);font:12px/1.5 var(--mono)}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 18px;color:var(--mute);font-size:15px;flex-wrap:wrap}
 .bar h2{color:var(--ink)}
 .bar select.f{width:auto;min-height:42px;padding:6px 12px;font-size:15px;max-width:100%}
@@ -449,6 +453,7 @@ function qHTML_(q0, opt={}){
     case 'match': { const ch = q.choices || shuffle([...new Set(q.pairs.map(p=>p[1]))], q.id+'m');
       body = `<div class="mt">${q.pairs.map((p,i)=>`<div>${inl(p[0])}</div><select class="f" id="in-${id}-${i}" aria-label="${esc(p[0])}"><option value="">Choose…</option>${ch.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`).join('')}</div>`+acts(q); break; }
     case 'code': body = pyWarnHTML()+`<textarea class="f code" id="in-${id}" spellcheck="false" aria-label="Your code">${esc(q.starter||'')}</textarea>`+acts(q,'Run tests'); break;
+    case 'sql': body = schemaHTML(q)+`<textarea class="f code sql" id="in-${id}" spellcheck="false" aria-label="Your SQL">${esc(q.starter||'')}</textarea>`+acts(q,'Check')+`<div class="sqlrun" id="so-${id}" role="status"></div>`; break;
     case 'written': body = `<textarea class="f" id="in-${id}" aria-label="Your answer" placeholder="Write your answer, then compare it with the model answer."></textarea>`+acts(q,'Compare with model answer'); break;
     case 'card': body = `<button class="card" data-act="flip" data-q="${id}" id="in-${id}">${FLIP[q.id]?`<span>${md(q.back)}</span>`:`<span>${inl(q.front)}<small>Tap to flip</small></span>`}</button>${FLIP[q.id]?`<div class="acts"><button class="btn" data-act="knew" data-q="${id}" data-ok="1">Knew it</button><button class="btn ghost" data-act="knew" data-q="${id}" data-ok="0">Didn’t know</button></div>`:''}`; break;
     default: body = `<p class="muted">This question type (${esc(q.type)}) isn’t supported by this player.</p>`;
@@ -460,6 +465,7 @@ function acts(q, label='Check'){
   if (RCI) return label ? `<div class="acts"><button class="btn" data-act="check" data-q="${esc(q.id)}">${label}</button></div>` : '';
   const h = (q.hints||[]).length > (HINT[q.id]||0);
   const parts = [label?`<button class="btn" data-act="check" data-q="${esc(q.id)}">${label}</button>`:'',
+    q.type==='sql'?`<button class="btn ghost" data-act="sqlrun" data-q="${esc(q.id)}" title="Run without grading (Ctrl or ⌘ + Enter)">Run</button>`:'',
     h?`<button class="btn link" data-act="hint" data-q="${esc(q.id)}">Hint</button>`:'',
     q.type!=='written'&&q.type!=='mcq'?`<button class="btn link" data-act="reveal" data-q="${esc(q.id)}">Show solution</button>`:'',
     q.variants&&q.variants.length?`<button class="btn link" data-act="variant" data-q="${esc(q.id)}">New numbers</button>`:''].filter(Boolean);
@@ -496,7 +502,7 @@ function srcSummary(s){
 }
 function feedback(q, ok, msg, showSol=true, graded=true){
   const el = document.getElementById('fb-'+q.id); if(!el) return;
-  const s = q.solution||q.explain;
+  const s = q.type==='sql' ? '```sql\n'+String(q.answer||'').trim()+'\n```'+(q.solution?'\n\n'+q.solution:'') : (q.solution||q.explain);
   if (showSol && s) SHOWN[q.id] = true;
   el.innerHTML = `<div class="fb ${ok===null?'info':ok?'ok':'bad'}"><b>${ok===null?'Solution':ok?'Correct':'Not yet'}</b>${msg?`<div class="prose">${md(msg)}</div>`:''}${showSol&&s?`<div class="sol prose">${md(s)}</div>`:''}${graded?srcHTML(q):''}${graded||ok===null?`<button class="btn link retry" data-act="retry" data-q="${esc(q.id)}">Try again</button>`:''}</div>`;
 }
@@ -545,6 +551,7 @@ function grade(q0){
     record(q0.id,ok); return feedback(q,ok,ok?'':'Choices in coral are wrong.');
   }
   if (q.type==='code') return runCode(q);
+  if (q.type==='sql') return checkSQL(q);
   if (q.type==='written'){
     document.getElementById('fb-'+id).innerHTML=`<div class="fb info"><b>Model answer</b><div class="prose">${md(q.model)}</div>${q.rubric&&q.rubric.length?`<div class="sol"><p class="muted" style="margin:0 0 6px">Tick each point your answer covers:</p><div class="rub">${q.rubric.map((r,i)=>`<label><input type="checkbox" id="rb-${esc(id)}-${i}"> <span>${inl(r)}</span></label>`).join('')}</div></div>`:''}<div class="acts"><button class="btn" data-act="selfgrade" data-q="${esc(id)}">Save my mark</button></div>${srcHTML(q)}</div>`;
   }
@@ -575,6 +582,118 @@ async function runCode(q){
     const ok=pass===q.tests.length; record(q.id,ok); feedback(q,ok,`${pass} of ${q.tests.length} tests pass.`, !ok);
     { const box=document.getElementById('fb-'+q.id).firstChild, sl=box.querySelector('.src'), pre='<pre class="out">'+esc(lines.join('\n'))+'</pre>'; sl ? sl.insertAdjacentHTML('beforebegin',pre) : box.insertAdjacentHTML('beforeend',pre); }
   }catch(e){ el.innerHTML=`<div class="fb bad"><b>Could not run</b>${esc(e.message||e)}</div>`; }
+}
+
+/* ---------- SQL questions: SQLite (sql.js, pure JavaScript build) in a background worker ----------
+   The pure-JavaScript build loads as one script from cdnjs and needs no further downloads, so it can run
+   inside Claude's viewer, which blocks the extra downloads that Python and WebAssembly need. Each run gets a
+   fresh copy of the data, so a student's DELETE or DROP never sticks. A query that runs too long is stopped. */
+const SQLJS = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-asm.js';
+const SQLMAX = 5000;
+function sqlRunAll(S, jobs){
+  const cell = v => v instanceof Uint8Array ? '[blob]' : v;
+  const run = (db, sql) => { let last = null;
+    for (const st of db.iterateStatements(sql)) { const cols = st.getColumnNames(), rows = []; let more = false;
+      try { while (st.step()) { if (rows.length >= 5000) { more = true; break; } rows.push(st.get().map(cell)); } } finally { st.free(); }
+      if (cols.length) last = {cols, rows, more}; }
+    return last; };
+  return jobs.map(j => { const db = new S.Database();
+    try { if (j.setup) db.exec(j.setup);
+      let r; try { r = run(db, j.sql); } catch (e) { return {err: String(e && e.message || e)}; }
+      if (j.verify) { try { r = run(db, j.verify); } catch (e) { return {err: 'Checking your changes failed: ' + String(e && e.message || e)}; } }
+      return {res: r}; }
+    catch (e) { return {err: 'The practice data could not be set up: ' + String(e && e.message || e)}; }
+    finally { db.close(); } });
+}
+const SQLW = `importScripts(${JSON.stringify(SQLJS)}); let S; const sqlRunAll = ${sqlRunAll.toString()};
+onmessage = async e => { const {id, jobs} = e.data; let out; try { S = S || await initSqlJs(); } catch (err) { postMessage({id, fatal: String(err && err.message || err)}); return; }
+  postMessage({id, out: sqlRunAll(S, jobs)}); };`;
+let SQLWK = null, SQLID = 0, SQLREADY = false, SQLMAIN = null;
+function sqlJobs(jobs){
+  return new Promise((res, rej) => {
+    if (SQLMAIN) return res(sqlRunAll(SQLMAIN, jobs));
+    let w; try { w = SQLWK || (SQLWK = new Worker(URL.createObjectURL(new Blob([SQLW], {type: 'text/javascript'})))); } catch (e) { return rej(new Error('noworker')); }
+    const id = ++SQLID, kill = () => { try { w.terminate(); } catch (e) {} if (SQLWK === w) SQLWK = null; };
+    const t = setTimeout(() => { kill(); rej(new Error(SQLREADY ? 'slow' : 'load')); }, SQLREADY ? 8000 : 45000);
+    w.onmessage = e => { if (e.data.id !== id) return; clearTimeout(t); if (e.data.fatal) { kill(); rej(new Error('load')); } else { SQLREADY = true; res(e.data.out); } };
+    w.onerror = e => { e.preventDefault && e.preventDefault(); clearTimeout(t); kill(); rej(new Error(SQLREADY ? 'crash' : 'noworker')); };
+    w.postMessage({id, jobs});
+  });
+}
+async function sqlExec(jobs){
+  try { return await sqlJobs(jobs); }
+  catch (e) {
+    if (e.message !== 'noworker') throw e;
+    /* No background worker here: run on the page itself (no time limit). */
+    await inTime(loadScript(SQLJS), 45000).catch(() => { throw new Error('load'); });
+    SQLMAIN = SQLMAIN || await inTime(window.initSqlJs(), 45000).catch(() => { throw new Error('load'); });
+    SQLREADY = true; return sqlRunAll(SQLMAIN, jobs);
+  }
+}
+const sqlErrText = m => m === 'slow' ? 'Your query took too long, so it was stopped. Look for a join without an ON condition, or a recursive query that never ends.'
+  : m === 'crash' ? 'Your query used too much memory, so it was stopped. Look for a join without an ON condition.'
+  : IN_CLAUDE ? 'SQL couldn’t start here. To practise in your browser instead: in Claude, choose Share → Export → HTML and open the file. To bring your progress: here, open About & settings (the i button) → Download progress; in the new copy, open it again → Restore from file.'
+  : 'SQL couldn’t load. The first run downloads it, so check your internet connection and try again.';
+const sqlData = (q, extra) => [C.datasets && q.db ? C.datasets[q.db] : '', q.setup || '', extra || ''].filter(Boolean).join(';\n');
+function resHTML(r, max=20){
+  if (!r) return '<div class="res"><p>It ran. No table came back.</p></div>';
+  const n = r.rows.length, nums = r.cols.map((_, i) => r.rows.length && r.rows.every(x => x[i] == null || typeof x[i] === 'number'));
+  const c = v => v == null ? '<span class="nul">NULL</span>' : typeof v === 'number' ? esc(String(Math.round(v*1e10)/1e10)) : esc(String(v));
+  return `<div class="res"><p>${r.more ? `More than ${SQLMAX.toLocaleString()} rows` : `${n} row${n===1?'':'s'}`}${n > max ? `, first ${max} shown` : ''}</p>${r.cols.length ? `<div class="tw"><table><thead><tr>${r.cols.map((h, i) => `<th${nums[i]?' class="n"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${r.rows.slice(0, max).map(x => `<tr>${x.map((v, i) => `<td${nums[i]?' class="n"':''}>${c(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+}
+function sqlSame(a, b, ordered){
+  if (!a) return 'none';
+  if (a.more) return 'big';
+  if (a.cols.length !== b.cols.length) return 'cols';
+  let rows = a.rows; const an = a.cols.map(c => c.toLowerCase()), bn = b.cols.map(c => c.toLowerCase());
+  if (an.join('\u0001') !== bn.join('\u0001') && new Set(bn).size === bn.length && [...an].sort().join('\u0001') === [...bn].sort().join('\u0001')) { const ix = bn.map(n => an.indexOf(n)); rows = rows.map(r => ix.map(i => r[i])); }
+  const key = r => JSON.stringify(r.map(v => typeof v === 'number' ? Math.round(v*1e6)/1e6 + 0 : v));
+  const A = rows.map(key), B = b.rows.map(key);
+  if (A.length !== B.length) return 'rows';
+  if (ordered && A.every((k, i) => k === B[i])) return '';
+  const As = [...A].sort(), Bs = [...B].sort(), same = As.every((k, i) => k === Bs[i]);
+  return same ? (ordered ? 'order' : '') : 'vals';
+}
+async function runSQL(q0){
+  const q = live(q0), el = document.getElementById('so-'+q.id); if (!el) return;
+  const sql = val('in-'+q.id); if (!sql.trim()) { el.innerHTML = '<div class="res"><p>Write a query first.</p></div>'; return; }
+  el.innerHTML = `<div class="res"><p>${SQLREADY ? 'Running…' : 'Loading SQL in your browser. The first run takes a few seconds.'}</p></div>`;
+  try { const [r] = await sqlExec([{setup: sqlData(q), sql}]);
+    el.innerHTML = r.err ? `<div class="res"><p>SQLite says: <b>${esc(r.err)}</b></p></div>` : resHTML(r.res); }
+  catch (e) { el.innerHTML = `<div class="res"><div class="prose">${md(sqlErrText(e.message))}</div></div>`; }
+}
+async function checkSQL(q){
+  const el = document.getElementById('fb-'+q.id), sql = val('in-'+q.id);
+  if (!sql.trim()) return feedback(q, false, 'Write a query first.', false, false);
+  el.innerHTML = `<div class="fb info"><b>Checking</b>${SQLREADY ? 'Running your query.' : 'Loading SQL in your browser. The first run takes a few seconds.'}</div>`;
+  const cases = [''].concat(q.tweaks || []), jobs = [];
+  for (const t of cases) { const setup = sqlData(q, t); jobs.push({setup, sql, verify: q.verify}, {setup, sql: q.answer, verify: q.verify}); }
+  let out; try { out = await sqlExec(jobs); } catch (e) { const m = e.message; el.innerHTML = `<div class="fb bad"><b>${m === 'slow' || m === 'crash' ? 'Stopped' : 'Could not run'}</b><div class="prose">${md(sqlErrText(m))}</div></div>`; if (m === 'slow' || m === 'crash') record(q.id, false); return; }
+  for (let i = 0; i < cases.length; i++) {
+    const mine = out[2*i], ref = out[2*i+1];
+    if (ref.err) { el.innerHTML = `<div class="fb bad"><b>Could not check</b>This question’s own answer failed to run (${esc(ref.err)}). Please tell whoever made this tutor.</div>`; return; }
+    if (mine.err) { record(q.id, false); return feedback(q, false, `SQLite says: **${esc(mine.err)}**`, false); }
+    const why = sqlSame(mine.res, ref.res, !!q.ordered);
+    if (why) {
+      record(q.id, false);
+      const a = mine.res, b = ref.res, pl = (n, w) => `${n} ${w}${n===1?'':'s'}`;
+      const msg = i > 0 && why !== 'none' ? 'It works on this data, but not on a changed copy of it. Make sure your query doesn’t depend on ids or values that just happen to be in the table.'
+        : why === 'none' ? (q.verify ? 'Your changes couldn’t be checked.' : 'It ran, but no table came back. End with a `SELECT`.')
+        : why === 'big' ? `Your query returned more than ${SQLMAX.toLocaleString()} rows. A join may be missing its \`ON\` condition.`
+        : why === 'cols' ? `You returned ${pl(a.cols.length,'column')}; this asks for ${b.cols.length}.`
+        : why === 'rows' ? `You returned ${pl(a.rows.length,'row')}; the answer has ${b.rows.length}.`
+        : why === 'order' ? 'Right rows, wrong order. Check your `ORDER BY`.'
+        : 'Right shape, but some values differ.';
+      feedback(q, false, msg, false);
+      if (i === 0 && a && why !== 'big') el.firstChild.insertAdjacentHTML('beforeend', `<p class="muted" style="margin:10px 0 0">Your result:</p>${resHTML(a, 10)}`);
+      return;
+    }
+  }
+  record(q.id, true); feedback(q, true, '');
+}
+function schemaHTML(q){
+  const t = [].concat((C._schema && q.db && C._schema[q.db]) || [], q._schema || []); if (!t.length) return '';
+  return `<details class="schema"><summary>Tables: ${t.map(x => `<b>${esc(x.t)}</b>`).join(', ')}</summary>${t.map(x => `<h5>${esc(x.t)} <span>· ${x.n} row${x.n===1?'':'s'}</span></h5><p class="cols">${x.cols.map(c => esc(c[0]) + (c[1] ? ' ' + esc(c[1]) : '')).join(', ')}</p>${x.sample && x.sample.length ? resHTML({cols: x.cols.map(c => c[0]), rows: x.sample}, 3).replace(/<p>[^<]*<\/p>/, '') : ''}`).join('')}</details>`;
 }
 
 /* ---------- cheat sheet as an A4 PDF ---------- */
@@ -704,7 +823,7 @@ const slug = s => (s||'tutor').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-
 function aboutHTML(){
   const exam = !LEARN;
   return `<div class="dlg about"><div role="dialog" aria-modal="true" aria-labelledby="abT">
-    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.2</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
+    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.3</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
     <div class="ab-sec"><h4>Your progress</h4>
       <p>Saved in this browser only. Download a copy to keep it safe or to move to another device.</p>
       <div class="acts"><button class="btn ghost" data-act="pexport">Download progress</button><button class="btn ghost" data-act="pimport">Restore from file</button><button class="btn ghost" data-act="reset">Reset</button></div>
@@ -949,11 +1068,11 @@ function snapQs(){
     if (el.dataset.ci) return;
     const id = el.id.slice(2), fb = document.getElementById('fb-'+id);
     const fields = [...el.querySelectorAll('input[id],select[id],textarea[id]')];
-    const touched = (fb && fb.innerHTML.trim()) || fields.some(x => x.type==='checkbox' || x.type==='radio' ? x.checked : x.value !== x.defaultValue);
+    const touched = (fb && fb.innerHTML.trim()) || document.getElementById('so-'+id)?.innerHTML.trim() || fields.some(x => x.type==='checkbox' || x.type==='radio' ? x.checked : x.value !== x.defaultValue);
     if (!touched) { delete SNAP[id]; return; }
     SNAP[id] = { f: fields.map(x => [x.id, x.value, x.checked, x.className]),
                  o: [...el.querySelectorAll('.opt,.ord li')].map(x => [x.className, !!x.disabled]),
-                 fb: fb ? fb.innerHTML : '', sh: !!SHOWN[id] };
+                 fb: fb ? fb.innerHTML : '', so: document.getElementById('so-'+id)?.innerHTML || '', sh: !!SHOWN[id] };
   });
 }
 function restoreQs(){
@@ -964,6 +1083,7 @@ function restoreQs(){
     const o = el.querySelectorAll('.opt,.ord li');
     if (o.length === s.o.length) o.forEach((x, i) => { x.className = s.o[i][0]; if ('disabled' in x) x.disabled = s.o[i][1]; });
     const fb = document.getElementById('fb-'+id); if (fb) fb.innerHTML = s.fb;
+    const so = document.getElementById('so-'+id); if (so && s.so) so.innerHTML = s.so;
     if (s.sh) SHOWN[id] = true;
   });
 }
@@ -990,6 +1110,7 @@ document.addEventListener('click',e=>{
   else if(a==='check') grade(q);
   else if(a==='hint'){ HINT[q.id]=(HINT[q.id]||0)+1; const qq=live(q); document.getElementById('hn-'+q.id).insertAdjacentHTML('beforeend',`<div class="hint"><b>Hint ${HINT[q.id]}</b>${inl(qq.hints[HINT[q.id]-1])}</div>`); if(HINT[q.id]>=qq.hints.length) b.remove(); }
   else if(a==='reveal'){ feedback(live(q),null,''); }
+  else if(a==='sqlrun'){ runSQL(q); }
   else if(a==='pynote'){ P.pyNote=1; save(); b.closest('.pynote')?.remove(); }
   else if(a==='retry'){ delete SNAP[q.id]; delete SHOWN[q.id]; rerender(q); }
   else if(a==='variant'){ delete SHOWN[q.id]; VAR[q.id]=((VAR[q.id]||0)+1)%((q.variants||[]).length+1); rerender(q); }
@@ -1021,8 +1142,9 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ if(t.dataset.out){ delete t.dataset.out; return; } e.preventDefault();
       if(e.shiftKey){ const m=v.slice(ls).match(/^ {1,4}/); if(m) t.setRangeText('',ls,ls+m[0].length,'preserve'); } else t.setRangeText('    ',a,t.selectionEnd,'end'); return; }
     delete t.dataset.out;
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&t.classList.contains('sql')){ e.preventDefault(); t.closest('.q')?.querySelector('[data-act="sqlrun"]')?.click(); return; }
     if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){ e.preventDefault(); const line=v.slice(ls,a);
-      t.setRangeText('\n'+(line.match(/^[ \t]*/)[0])+(/:\s*(#.*)?$/.test(line)?'    ':''),a,t.selectionEnd,'end'); return; }
+      t.setRangeText('\n'+(line.match(/^[ \t]*/)[0])+(!t.classList.contains('sql')&&/:\s*(#.*)?$/.test(line)?'    ':''),a,t.selectionEnd,'end'); return; }
   }
   if((CUR!=='practice'&&!INCI)||e.target.tagName==='TEXTAREA') return;
   if(e.key==='Enter'&&e.target.matches('input,select')){ const c=document.querySelector('.q.big [data-act="check"]'); if(c){ e.preventDefault(); c.click(); } }

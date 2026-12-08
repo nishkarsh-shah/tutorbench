@@ -6,7 +6,7 @@
 Standard library only. Exits with status 1 and a list of problems if the
 course is not safe to publish; warnings are printed but do not stop the build.
 """
-import json, re, sys, html
+import json, re, sys, html, sqlite3
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep the skill folder clean
@@ -15,12 +15,12 @@ import sheetfit
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "player.html"
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}$")
-TYPES = {"mcq", "num", "short", "table", "entries", "order", "match", "code", "written", "card"}
+TYPES = {"mcq", "num", "short", "table", "entries", "order", "match", "code", "sql", "written", "card"}
 PRIORITIES = {"certain", "likely", "nice"}
 MODES = {"exam", "learn"}
 PACKAGES = {"numpy", "pandas", "scipy", "scikit-learn", "sympy", "statsmodels"}  # loadable in the student's browser
 CHECKS = {"code", "key", "source", "self"}
-COMPUTED = {"num", "table", "entries", "code"}
+COMPUTED = {"num", "table", "entries", "code", "sql"}
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 UNITS = {"page", "slide", "question", "image", "section"}  # how a source is cited: by page, slide, question number, image number or heading
 SPAN = re.compile(r"^\s*(\d+)\s*(?:[-–—]\s*(\d+))?\s*$")
@@ -33,6 +33,7 @@ def is_num(v):
 def check(course):
     errs, warns = [], []
     E, W = errs.append, warns.append
+    dataset_checks(course, E, W)
     for k in ("id", "title", "topics"):
         if not course.get(k):
             E(f"course is missing '{k}'")
@@ -419,7 +420,7 @@ def check_q(q, tid, seen, E, W):
         E(f"{where}: {ty} questions are marked by the student, so set check to 'self'")
     if ty != "card" and not q.get("prompt"):
         E(f"{where}: missing prompt")
-    if ty not in ("written", "card", "mcq") and not (q.get("solution") or q.get("explain")):
+    if ty not in ("written", "card", "mcq", "sql") and not (q.get("solution") or q.get("explain")):
         E(f"{where}: needs a worked solution")
     if q.get("hints") is not None and (not isinstance(q["hints"], list) or not all(isinstance(h, str) and h for h in q["hints"])):
         E(f"{where}: hints must be a list of short strings")
@@ -498,6 +499,8 @@ def check_body(ty, v, base, where, E, W):
         tests = g("tests") or []
         if not tests or any(not t.get("call") or "expect" not in t for t in tests):
             E(f"{where}: needs tests, each with 'call' and 'expect' (Python expressions)")
+    elif ty == "sql":
+        sql_body(v, base, where, E, W)
     elif ty == "written":
         if not g("model"):
             E(f"{where}: needs a model answer")
@@ -506,6 +509,214 @@ def check_body(ty, v, base, where, E, W):
     elif ty == "card":
         if not g("front") or not g("back"):
             E(f"{where}: needs front and back")
+
+
+# ---------- SQL questions ----------
+# The player runs SQLite in the student's browser (sql.js). Here every dataset, answer, check and tweak runs in
+# Python's own SQLite first, so a broken or order-dependent answer never reaches the student.
+DATASETS, DSNAMES = {}, set()
+SQLJS_SQLITE = "3.49"  # SQLite inside sql.js 1.13.0, the version the player loads
+NOW = re.compile(r"\brandom(blob)?\s*\(|'now'|\bcurrent_(date|time|timestamp)\b|\bunixepoch\s*\(\s*\)", re.I)
+DIALECT = ("The tutor runs SQLite (here {v}; in the browser {b}). If the class uses MySQL, PostgreSQL or SQL Server, "
+           "write this the SQLite way, or ask it as a short or written question instead.")
+
+
+def strip_sql(sql):
+    """SQL with strings, quoted names and comments blanked out, for simple pattern checks."""
+    return re.sub(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"|--[^\n]*|/\*.*?\*/", " ", sql or "", flags=re.S)
+
+
+def top_order_by(sql):
+    """True when the last statement sorts its final result (an ORDER BY outside any brackets)."""
+    stmts = [x for x in strip_sql(sql).split(";") if x.strip()]
+    if not stmts:
+        return False
+    depth, flat = 0, []
+    for ch in stmts[-1]:
+        depth += ch == "("
+        flat.append(ch if depth == 0 else " ")
+        depth -= ch == ")"
+    return bool(re.search(r"\border\s+by\b", "".join(flat), re.I))
+
+
+def run_sql(setup, sql, verify=None, reverse=False):
+    """Runs like the player: fresh database, setup, then the student's SQL; returns (cols, rows) of the last result."""
+    db = sqlite3.connect(":memory:")
+    try:
+        if reverse:
+            db.execute("PRAGMA reverse_unordered_selects = ON")
+        if setup:
+            db.executescript(setup)
+        if reverse and not verify:
+            # Store every table's rows in reverse order, so any tie or missing ORDER BY shows up as a different result.
+            for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():
+                q = '"' + name.replace('"', '""') + '"'
+                db.executescript(f'ALTER TABLE {q} RENAME TO "_tb_rev"; CREATE TABLE {q} AS SELECT * FROM "_tb_rev" WHERE 0; '
+                                 f'INSERT INTO {q} SELECT * FROM "_tb_rev" ORDER BY rowid DESC; DROP TABLE "_tb_rev";')
+        last = None
+        for st in split_sql(sql):
+            cur = db.execute(st)
+            if cur.description:
+                last = ([d[0] for d in cur.description], [list(r) for r in cur.fetchall()])
+        db.commit()
+        if verify:
+            last = None
+            for st in split_sql(verify):
+                cur = db.execute(st)
+                if cur.description:
+                    last = ([d[0] for d in cur.description], [list(r) for r in cur.fetchall()])
+        return last
+    finally:
+        db.close()
+
+
+def split_sql(sql):
+    out, buf = [], ""
+    for line in (sql or "").splitlines(keepends=True):
+        buf += line
+        if sqlite3.complete_statement(buf):
+            if buf.strip():
+                out.append(buf)
+            buf = ""
+    if buf.strip() and strip_sql(buf).strip():
+        out.append(buf)
+    return out
+
+
+def norm_rows(rows, ordered):
+    key = [json.dumps([round(x, 6) + 0 if isinstance(x, float) else x for x in r], default=str) for r in rows]
+    return key if ordered else sorted(key)
+
+
+def schema_of(setup, skip=()):
+    db = sqlite3.connect(":memory:")
+    try:
+        db.executescript(setup)
+        out = []
+        for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid"):
+            if name in skip:
+                continue
+            q = '"' + name.replace('"', '""') + '"'
+            cols = [[c[1], c[2]] for c in db.execute(f"PRAGMA table_info({q})")]
+            n = db.execute(f"SELECT count(*) FROM {q}").fetchone()[0]
+            sample = [[x if not isinstance(x, bytes) else "[blob]" for x in r] for r in db.execute(f"SELECT * FROM {q} LIMIT 3")]
+            out.append({"t": name, "cols": cols, "n": n, "sample": sample})
+        return out
+    finally:
+        db.close()
+
+
+def dataset_checks(course, E, W):
+    DATASETS.clear()
+    DSNAMES.clear()
+    ds = course.get("datasets")
+    if ds is None:
+        course.pop("_schema", None)
+        return
+    if not isinstance(ds, dict) or not all(isinstance(v, str) for v in ds.values()):
+        return E("datasets must map a short name to the SQL that creates and fills its tables")
+    schema = {}
+    DSNAMES.update(ds)
+    for name, sql in ds.items():
+        if not ID.match(name):
+            E(f"dataset '{name}': name must be lowercase letters, digits and hyphens")
+        if NOW.search(strip_sql(sql)):
+            E(f"dataset '{name}': uses random() or the current date, so the data would change between runs. Write fixed values")
+        if len(sql) > 60000:
+            E(f"dataset '{name}' is {len(sql) // 1000} KB. Keep practice data small (a few small tables); it ships inside the page")
+        elif len(sql) > 25000:
+            W(f"dataset '{name}' is {len(sql) // 1000} KB. Smaller tables are easier for the student to read")
+        try:
+            schema[name] = schema_of(sql)
+        except sqlite3.Error as e:
+            E(f"dataset '{name}' doesn't run in SQLite: {e}. " + DIALECT.format(v=sqlite3.sqlite_version, b=SQLJS_SQLITE))
+            continue
+        DATASETS[name] = sql
+        if not schema[name]:
+            E(f"dataset '{name}' creates no tables")
+        for t in schema[name]:
+            if t["n"] > 200:
+                W(f"dataset '{name}': table {t['t']} has {t['n']} rows. Practice tables read best under about 50 rows")
+    used = {q.get("db") for t in course.get("topics", []) for q in t.get("questions", []) if q.get("type") == "sql"}
+    for name in set(ds) - used:
+        W(f"dataset '{name}' isn't used by any sql question")
+    course["_schema"] = schema
+
+
+def sql_body(v, base, where, E, W):
+    g = lambda k: v.get(k, base.get(k))
+    db, setup, answer, verify, tweaks = g("db"), g("setup") or "", g("answer"), g("verify"), g("tweaks") or []
+    for k in ("tests", "packages", "call", "expect"):
+        if k in v:
+            E(f"{where}: '{k}' belongs to Python code questions. sql questions are graded by comparing results with 'answer'")
+    if not answer or not isinstance(answer, str):
+        return E(f"{where}: needs 'answer', the SQL that gives the right result. The player runs it next to the student's query")
+    if db is None and not setup:
+        return E(f"{where}: needs 'db' (a dataset name) or 'setup' (SQL that builds its tables)")
+    if db is not None and db not in DSNAMES:
+        return E(f"{where}: db '{db}' isn't in datasets")
+    if db is not None and db not in DATASETS:
+        return  # that dataset's own error is listed above
+    if not isinstance(tweaks, list) or not all(isinstance(t, str) and t.strip() for t in tweaks):
+        return E(f"{where}: tweaks must be a list of SQL strings, each changing the data a little")
+    for k, txt in (("answer", answer), ("setup", setup), ("verify", verify or ""), ("tweaks", ";".join(tweaks))):
+        if NOW.search(strip_sql(txt)):
+            E(f"{where}: {k} uses random() or the current date, so the right answer would change between runs. Use fixed values")
+            return
+    data = ";\n".join(x for x in (DATASETS.get(db, ""), setup) if x)
+    ordered = top_order_by(verify or answer) if g("ordered") is None else g("ordered")
+    if g("ordered") is not None and not isinstance(g("ordered"), bool):
+        return E(f"{where}: ordered must be true or false")
+    if ordered and not top_order_by(verify or answer):
+        E(f"{where}: ordered is true but the {'verify query' if verify else 'answer'} has no ORDER BY, so the row order isn't defined")
+    if v is base:
+        base["ordered"] = bool(ordered)
+    base_res = None
+    for i, tw in enumerate([""] + tweaks):
+        case = "" if not i else f" (tweak {i})"
+        full = ";\n".join(x for x in (data, tw) if x)
+        try:
+            res = run_sql(full, answer, verify)
+        except sqlite3.Error as e:
+            return E(f"{where}{case}: the answer doesn't run: {e}. " + DIALECT.format(v=sqlite3.sqlite_version, b=SQLJS_SQLITE))
+        if res is None:
+            return E(f"{where}: the answer returns no table. End it with a SELECT, or add 'verify' (a SELECT that shows the changed rows) for questions that change data")
+        cols, rows = res
+        if len(set(c.lower() for c in cols)) < len(cols):
+            W(f"{where}: the answer has two columns with the same name; give each an alias so the student can match them")
+        try:
+            rev = run_sql(full, answer, verify, reverse=True)
+        except sqlite3.Error:
+            rev = res
+        if norm_rows(rows, ordered) != norm_rows(rev[1], ordered):
+            E(f"{where}{case}: the result depends on the order SQLite happens to read rows (often LIMIT without ORDER BY, or ties in ORDER BY). Add a tie-breaker, e.g. ORDER BY total DESC, id")
+        if len(rows) > 1000:
+            W(f"{where}{case}: the answer returns {len(rows)} rows. Keep results short enough to read")
+        if i == 0:
+            base_res = res
+            if not rows:
+                W(f"{where}: the answer returns no rows, so an empty wrong query would also pass. Pick data where the answer has rows")
+        elif norm_rows(rows, ordered) == norm_rows(base_res[1], ordered):
+            W(f"{where}: tweak {i} doesn't change the answer's result, so it can't catch a hard-coded query. Change the data so the right result changes")
+    st = g("starter")
+    if st and st.strip():
+        if strip_sql(st).split() == strip_sql(answer).split():
+            E(f"{where}: the starter is the answer")
+        else:
+            try:
+                got = run_sql(data, st, verify)
+                if got and got[0] and norm_rows(got[1], ordered) == norm_rows(base_res[1], ordered) and len(got[0]) == len(base_res[0]):
+                    E(f"{where}: the starter already gives the right result")
+            except sqlite3.Error:
+                pass
+    if setup and v is base:
+        try:
+            have = {t["t"] for t in (schema_of(DATASETS[db]) if db in DATASETS else [])}
+            extra = schema_of(data, skip=have)
+            if extra:
+                base["_schema"] = extra
+        except sqlite3.Error as e:
+            E(f"{where}: setup doesn't run: {e}")
 
 
 def build(course, out):

@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 
 <p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
-> **New in 1.2:** clearer lessons, with a plain first sentence, formulas on their own lines and one idea per bullet, plus graphs or diagrams where words aren't enough. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases/tag/v1.2)
+> **New in 1.3:** SQL practice. Write queries against a small practice database right in the tutor, even inside Claude, and get them checked by result. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases/tag/v1.3)
 
 <br>
 
@@ -29,7 +29,7 @@ Type `/tutor` in Claude, share your course materials (or just the course name), 
 
 - **Study plan:** day by day up to your test, around your busy days
 - **Lessons:** Bridge → Rule → Example → Practice for every topic, with a graph or diagram only where words aren't enough
-- **Practice:** graded, in your test's own format, with hints
+- **Practice:** graded, in your test's own format, with hints. Python and SQL answers run and are checked right in the page
 - **Sources:** every answer shows the page, slide or question it came from
 - **Weak spots:** a review round of the questions you missed
 - **Cheat sheet:** a one- or two-page A4 PDF
@@ -134,7 +134,7 @@ The page works on phones too, and the cheat sheet downloads as a real A4 PDF wit
 | ✗ Cheat sheet may run over the page | ✓ `build.py` lays the sheet out like the PDF and **refuses** one that won't fit |
 | ✗ Reads whatever it finds | ✓ Read-only course-site rules; never touches open graded work |
 
-Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the checks behind every course, the ten question types and how the PDF fit is verified.
+Curious how it's built? See [How Tutorbench works](docs/how-it-works.md): the checks behind every course, the eleven question types and how the PDF fit is verified.
 
 <p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
