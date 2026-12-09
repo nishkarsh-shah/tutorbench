@@ -739,7 +739,8 @@ function drawSheet(secs, pt){
   /* Text is split into runs: Latin text in Helvetica or Courier, symbols in the embedded font (regular weight, also inside bold text). */
   const runsOf = str => { const out=[]; for (const ch of str){ const sy=isSym(ch), l=out[out.length-1]; if (l && l.sy===sy) l.s+=ch; else out.push({s:ch, sy}); } return out; };
   const tw = (str, face='helvetica', st='normal') => { let w=0; for (const r of runsOf(str)){ doc.setFont(r.sy?'gwsym':face, r.sy?'normal':st); w+=r.sy?doc.getTextWidth(r.s):latinW(doc, r.s, face, st); } doc.setFont(face, st); return w; };
-  const tx = (str, x, yy, face='helvetica', st='normal') => { for (const r of runsOf(str)){ doc.setFont(r.sy?'gwsym':face, r.sy?'normal':st); doc.text(r.s, x, yy); x+=r.sy?doc.getTextWidth(r.s):latinW(doc, r.s, face, st); } doc.setFont(face, st); };
+  const boxes = [];
+  const tx = (str, x, yy, face='helvetica', st='normal') => { const x0=x, fs=doc.getFontSize()*0.3528; for (const r of runsOf(str)){ doc.setFont(r.sy?'gwsym':face, r.sy?'normal':st); doc.text(r.s, x, yy); x+=r.sy?doc.getTextWidth(r.s):latinW(doc, r.s, face, st); } doc.setFont(face, st); if (str.trim()) boxes.push({pg:doc.getNumberOfPages(), x0, x1:x, y0:yy-fs*0.75, y1:yy+fs*0.2}); };
   doc.setTextColor(18,18,22);
   doc.setFontSize(13); tx(clean(C.title), M, M+4.6, 'helvetica', 'bold');
   doc.setFontSize(8); doc.setTextColor(110,110,120);
@@ -795,8 +796,9 @@ function drawSheet(secs, pt){
     rows.forEach((r,ri) => drawRow(r, ri));
   }
   for (const s of secs){
-    need(lh(pt+1.6) + 1.6 + lh(pt)*2);
-    doc.setFontSize(pt+1.6); tx(clean(s.title), X(), y + lh(pt+1.6)*0.76, 'helvetica', 'bold'); y += lh(pt+1.6) + 0.4;
+    const hp = pt+1.6, HL = wrap(clean(s.title), CW, hp, true);
+    need(lh(hp)*HL.length + 1.6 + lh(pt)*2);
+    for (const L of HL){ put(L, X(), hp); y += lh(hp); } y += 0.4;
     doc.setDrawColor(150,152,160); doc.setLineWidth(0.25); doc.line(X(), y, X()+CW, y); y += 1.3;
     for (const b of blocks(s.body)){
       if (b.t==='p' || b.t==='math') { for (const l of b.lines) para(l, 0, pt); y+=0.9*G; }
@@ -808,6 +810,8 @@ function drawSheet(secs, pt){
     y += 2.2*G;
   }
   doc.tx = tx;
+  /* Safety net: text must stay inside the page and never sit on other text. A size where it does is skipped. */
+  doc.bad = boxes.some(b => b.x1 > 210-M+0.3 || b.x0 < M-0.3) || boxes.some((a,i) => boxes.some((b,j) => j>i && a.pg===b.pg && Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0) > 0.4 && Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0) > 0.6));
   return doc;
 }
 const FIT = {};
@@ -816,7 +820,7 @@ async function makeFit(n){
   await loadPDF();
   const secs = sheetFor(n);
   let doc = null, pt = null, over = false;
-  for (const sz of SIZES){ const d = drawSheet(secs, sz); if (d.getNumberOfPages() <= n) { doc = d; pt = sz; break; } }
+  for (const sz of SIZES){ const d = drawSheet(secs, sz); if (d.getNumberOfPages() <= n && !d.bad) { doc = d; pt = sz; break; } }
   // Never drop content. build.py stops sheets this long, so this only runs if the course skipped that check.
   if (!doc) { pt = SIZES[SIZES.length-1]; doc = drawSheet(secs, pt); over = true; }
   const pages = doc.getNumberOfPages();
@@ -838,7 +842,7 @@ const slug = s => (s||'tutor').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-
 function aboutHTML(){
   const exam = !LEARN;
   return `<div class="dlg about"><div role="dialog" aria-modal="true" aria-labelledby="abT">
-    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.3.1</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
+    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.3.2</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
     <div class="ab-sec"><h4>Your progress</h4>
       <p>Saved in this browser only. Download a copy to keep it safe or to move to another device.</p>
       <div class="acts"><button class="btn ghost" data-act="pexport">Download progress</button><button class="btn ghost" data-act="pimport">Restore from file</button><button class="btn ghost" data-act="reset">Reset</button></div>

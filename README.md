@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 
 <p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
-> **New in 1.3.1:** `tutor sheet:` makes just a one- or two-page cheat sheet PDF. **1.3** added SQL practice, checked by result right in the tutor, even inside Claude. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases)
+> **New in 1.3.2:** long cheat sheet headings no longer overlap the next column. **1.3.1** added `tutor sheet:` for a one- or two-page cheat sheet PDF. **1.3** added SQL practice, checked by result right in the tutor, even inside Claude. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases)
 
 <br>
 
