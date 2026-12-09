@@ -252,9 +252,13 @@ def layout(sections, pt, paper="a4", rec=None, head=None):
             row(r, ri)
 
     for s in sections:
-        need(lh(pt + 1.6) + 1.6 + lh(pt) * 2)
-        text(X(), st["y"] + lh(pt + 1.6) * 0.76, clean(s["title"]), pt + 1.6, True)
-        st["y"] += lh(pt + 1.6) + 0.4
+        hp = pt + 1.6
+        HL = wrap(clean(s["title"]), CW, hp, True)
+        need(lh(hp) * len(HL) + 1.6 + lh(pt) * 2)
+        for L in HL:
+            put(L, X(), hp)
+            st["y"] += lh(hp)
+        st["y"] += 0.4
         line(X(), st["y"], X() + CW, st["y"], 0.25, RULE)
         st["y"] += 1.3
         for kind, b in blocks(s["body"]):
@@ -296,12 +300,31 @@ def sections_for(course, pages):
             for s in course.get("sheet", [])]
 
 
+def collisions(rec, paper="a4"):
+    """Text that leaves the page or sits on other text, from a recording made by layout(). Empty means clean."""
+    PW = PAPER[paper][0]
+    boxes = []
+    for r in rec:
+        if r[0] != "text" or not r[4].strip():
+            continue
+        _, pg, x, base, s, face, bold, size, _c = r
+        fs = size * 0.3528
+        boxes.append((pg, x, x + width(s, size, bold, face == "courier"), base - fs * 0.75, base + fs * 0.2, s))
+    bad = [f"off page: {b[5][:40]!r}" for b in boxes if b[2] > PW - 10 + 0.3 or b[1] < 10 - 0.3]
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            if a[0] == b[0] and min(a[2], b[2]) - max(a[1], b[1]) > 0.4 and min(a[4], b[4]) - max(a[3], b[3]) > 0.6:
+                bad.append(f"overlap: {a[5][:30]!r} / {b[5][:30]!r}")
+    return bad
+
+
 def fit(course, pages, paper="a4"):
     """Largest size at which the sheet fits in `pages` pages (or None), the pages used, and the share of them filled."""
     secs = sections_for(course, pages)
     for pt in SIZES:
-        used, cols = layout(secs, pt, paper)
-        if used <= pages:
+        rec = []
+        used, cols = layout(secs, pt, paper, rec)
+        if used <= pages and not collisions(rec, paper):
             return pt, used, cols / (2 * pages)
     used, cols = layout(secs, SIZES[-1], paper)
     return None, used, cols / (2 * pages)

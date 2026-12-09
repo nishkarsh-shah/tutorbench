@@ -14,7 +14,7 @@ import re
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 FEED = "https://github.com/nishkarsh-shah/tutorbench/releases.atom"
 PAGE = "https://github.com/nishkarsh-shah/tutorbench/releases/latest"
 NS = {"a": "http://www.w3.org/2005/Atom"}
