@@ -47,7 +47,8 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 | `datasets` | for `sql` | Practice databases for `sql` questions: see `references/sql.md`. |
 | `topics` | yes | In teaching order. |
 | `sheet` | recommended | Cheat-sheet sections. See "Cheat sheet" below. |
-| `sheetPages` | no | `1` or `2`: how many A4 pages the class allows for a cheat sheet, if the materials say. Sets the default for the page toggle (1 if unset). |
+| `sheetPages` | no | `1` or `2`: how many pages the class allows for a cheat sheet, if the materials say. Sets the default for the page toggle (1 if unset). |
+| `paper` | no | `"letter"` (default, US Letter) or `"a4"`. Set `"a4"` only when the student asks for A4. |
 | `checklist` | no | Final-run checklist. A sensible default is used if missing. |
 
 ## Sources and references
@@ -225,7 +226,7 @@ Any question can carry `variants`: a list of objects that override fields (usual
 - `body` (required): the section on the two-page sheet. Write it to fill two pages: the rules, a worked mini-example with numbers, and the traps.
 - `short` (recommended): the same section tightened for the one-page sheet. Without it, the one-page sheet uses `body`.
 
-Every section appears on both sheets; nothing is ever left out. The student switches between one page and two, and downloads an A4 PDF in two columns. The player uses the largest text that fits. `build.py` runs the same layout and reports how full each version is and whether the text is very large, comfortable, small or very small (for example, "one page, comfortable text, 97% full"). It refuses a version whose text would be too small to read, and warns when the text is very small or a version fills less than 80% of its pages. Don't pass text sizes on to the student. Keep bodies to short paragraphs, lists and small tables, and put the most important sections first.
+Every section appears on both sheets; nothing is ever left out. The student switches between one page and two, and downloads a PDF in two columns (US Letter, or A4 when `paper` is `"a4"`). The player uses the largest text that fits. `build.py` runs the same layout and reports how full each version is and whether the text is very large, comfortable, small or very small (for example, "one page, comfortable text, 97% full"). It refuses a version whose text would be too small to read, and warns when the text is very small or a version fills less than 80% of its pages. Don't pass text sizes on to the student. Keep bodies to short paragraphs, lists and small tables, and put the most important sections first.
 
 The PDF prints Latin text in Helvetica plus a built-in symbol font, so write real symbols. These print as they are:
 

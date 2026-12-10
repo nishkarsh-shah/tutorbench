@@ -74,6 +74,8 @@ def check(course):
     source_checks(course, E, W)
     if course.get("sheetPages") not in (None, 1, 2):
         E("sheetPages must be 1 or 2")
+    if course.get("paper") not in (None, "letter", "a4"):
+        E("paper must be 'letter' or 'a4'")
     sheet = course.get("sheet", [])
     for s in sheet:
         if not s.get("title") or not s.get("body"):
@@ -372,12 +374,12 @@ def sheet_fit(course, E, W):
     """Lay the cheat sheet out exactly as the player's PDF does and make sure it fits.
     Messages describe text size in words, never point sizes: the student shouldn't hear about font sizes."""
     for pages in (1, 2):
-        pt, used, fill = sheetfit.fit(course, pages)
+        pt, used, fill = sheetfit.fit(course, pages, course.get("paper", "letter"))
         FIT[pages] = (pt, used, fill)
         if pt is None or pt < sheetfit.MIN_OK:
             biggest = ", ".join(f"{t} ({n} chars)" for n, t in sheetfit.section_sizes(course, pages)[:4])
             field = "'short'" if pages == 1 else "'body'"
-            E(f"the {'one' if pages == 1 else 'two'}-page cheat sheet does not fit {pages} A4 page{'s' if pages > 1 else ''} at "
+            E(f"the {'one' if pages == 1 else 'two'}-page cheat sheet does not fit {pages} {'A4' if course.get('paper') == 'a4' else 'Letter'} page{'s' if pages > 1 else ''} at "
               f"a readable text size. Keep every section, but tighten the {field} text of the longest ones: {biggest}. "
               "Cut words, not topics: use symbols, merge lines, turn prose into short lists or tables.")
     if errs_before_fit(E):

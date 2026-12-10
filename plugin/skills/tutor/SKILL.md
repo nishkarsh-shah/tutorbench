@@ -138,7 +138,7 @@ Give each instructor review problem and mock exam problem its own topic with a `
 
 **Visuals are rare**: most courses need none. Consider one only when the student has to *see* a shape, distances or a long fixed order, and read `references/visuals.md` first.
 
-Then write the **cheat sheet** (`sheet`): one section per topic area, with its formulas, rules, tables and traps. Students read this last, the night before, so make it exact and calm. The student can download it as one A4 page or two, so write two versions of every section:
+Then write the **cheat sheet** (`sheet`): one section per topic area, with its formulas, rules, tables and traps. Students read this last, the night before, so make it exact and calm. The student can download it as one page or two, so write two versions of every section:
 
 - `body`, for **two pages**: aim to fill both. Add each rule's worked mini-example (with numbers) and its traps.
 - `short`, for **one page**: the same topics, tightened, and still covering every term and formula your questions test. If `build.py` says the one-page sheet prints in very large text, there's room for more. Use symbols and abbreviations, merge lines, and turn prose into lists or small tables.

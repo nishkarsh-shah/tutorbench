@@ -5,7 +5,7 @@ The student wants just the cheat sheet: no tutor, no lessons, no practice. You h
 ## Settle the size first
 
 - **Pages**: take it from the command (`1p`, `2p`, "one page", "two pages", "one sheet, both sides" = 2). If the command doesn't say, use the limit the materials state. If neither says, ask this one question before anything else (options "1 page", "2 pages"). Don't pick silently.
-- **Paper**: A4 unless the student says Letter, US Letter or 8.5 × 11. Then use `--paper letter`.
+- **Paper**: US Letter unless the student asks for A4. Then use `--paper a4`.
 - **An index card or anything smaller than a page**: say in one line that it won't print readably that small, and offer one page instead.
 - **The class wants a handwritten sheet**: make it anyway, and say it's a draft to copy from.
 
@@ -18,7 +18,7 @@ Don't rebuild anything. Run the script below on its `course.json` with the pages
 1. **Materials**: same as a full tutor. Read what they attached or pasted (step 2 of SKILL.md), and work out the topics in scope and the test date (step 3). With nothing but a course name, follow `references/minimal.md` for the topics, and say the topics are a best guess.
 2. **Write `sheet.json`**:
    ```json
-   {"title": "Chem 101 Midterm", "testDate": "2026-10-14", "sheetPages": 1, "paper": "a4",
+   {"title": "Chem 101 Midterm", "testDate": "2026-10-14", "sheetPages": 1, "paper": "letter",
     "sheet": [{"title": "Gas laws", "body": "- **PV = nRT**, R = 0.0821 L·atm/(mol·K)\n- ..."}]}
    ```
    Add `"mode": "learn"` when there is no test; the header then says "Quick reference". Leave `testDate` out if nobody gave one.

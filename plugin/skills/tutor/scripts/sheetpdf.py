@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the cheat sheet as a PDF file, drawn the same way as the tutor's own "Download PDF" button.
 
-    python3 sheetpdf.py course.json cheat-sheet.pdf --pages 1 [--paper letter]
+    python3 sheetpdf.py course.json cheat-sheet.pdf --pages 1 [--paper a4]
 
 course.json is a full Tutorbench course, or a sheet-only file: {"title", "sheet": [...], optional "mode",
 "testDate", "sheetPages", "paper"}. With --pages 1 each section's 'short' text is used when it has one.
@@ -230,7 +230,7 @@ def main():
     a = ap.parse_args()
     course = json.loads(Path(a.course).read_text(encoding="utf-8"))
     pages = a.pages or course.get("sheetPages") or 1
-    paper = a.paper or course.get("paper") or "a4"
+    paper = a.paper or course.get("paper") or "letter"
     if pages not in (1, 2) or paper not in sheetfit.PAPER:
         sys.exit("pages must be 1 or 2, and paper a4 or letter")
     errs, warns, res = check(course, pages, paper)

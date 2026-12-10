@@ -711,7 +711,8 @@ function schemaHTML(q){
   return `<details class="schema"><summary>Tables: ${t.map(x => `<b>${esc(x.t)}</b>`).join(', ')}</summary>${t.map(x => `<h5>${esc(x.t)} <span>· ${x.n} row${x.n===1?'':'s'}</span></h5><p class="cols">${x.cols.map(c => esc(c[0]) + (c[1] ? ' ' + esc(c[1]) : '')).join(', ')}</p>${x.sample && x.sample.length ? resHTML({cols: x.cols.map(c => c[0]), rows: x.sample}, 3).replace(/<p>[^<]*<\/p>/, '') : ''}`).join('')}</details>`;
 }
 
-/* ---------- cheat sheet as an A4 PDF ---------- */
+/* ---------- cheat sheet as a PDF: US Letter by default, A4 when the course sets paper: "a4" ---------- */
+const PAPER = C => C.paper==='a4' ? {f:'a4', w:210, h:297, name:'A4'} : {f:'letter', w:215.9, h:279.4, name:'Letter'};
 const PDFMAP = {'∞':'inf','θ':'theta','α':'alpha','β':'beta','γ':'gamma','δ':'delta','λ':'lambda','σ':'sigma','ρ':'rho','ε':'epsilon','φ':'phi','ω':'omega','Σ':'Sum','′':"'",'″':"''",'⁴':'^4','⁵':'^5','⁶':'^6','⁷':'^7','⁸':'^8','⁹':'^9','⁰':'^0','⁻':'^-','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','∫':'integral','∂':'d','∈':'in','≡':'=','∝':'prop. to','⇒':'=>','⇔':'<=>','↔':'<->','→':'->','←':'<-','↑':'up','↓':'down','−':'-','–':'-','—':'-','≥':'>=','≤':'<=','≈':'~','≠':'!=','✓':'ok','✗':'x','₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','ⁿ':'^n','√':'sqrt','∑':'sum','Δ':'delta','π':'pi','µ':'u','μ':'u',' ':' '};
 const WIN = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•˜™š›œžŸ–—';
 /* Math and science symbols print from a small embedded font (a subset of DejaVu Sans, free licence: see LICENSE-fonts.txt in the skill). Anything else outside Latin-1 uses PDFMAP, or prints as '?'. */
@@ -730,8 +731,9 @@ const HELV = (() => { const ch = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKL
 /* Latin text is measured with real Helvetica widths and no kerning, exactly as it is drawn; jsPDF's own getTextWidth rounds widths and kerns, which pushed symbols out of place. */
 const latinW = (doc, s, face, st) => { const fs = doc.getFontSize() / doc.internal.scaleFactor / 1000; if (face==='courier') return [...s].length*600*fs; const T = HELV[st==='bold'?'bold':'normal']; let u=0; for (const c of s) u += T[c] ?? 556; return u*fs; };
 function drawSheet(secs, pt){
-  const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'});
-  const M=10, GAP=6, COLS=2, H=297, BOT=H-11, CW=(210-2*M-GAP)/COLS;
+  const PP = PAPER(C), PW = PP.w;
+  const doc = new window.jspdf.jsPDF({unit:'mm', format:PP.f});
+  const M=10, GAP=6, COLS=2, H=PP.h, BOT=H-11, CW=(PW-2*M-GAP)/COLS;
   const dense = pt < 7.5, G = dense ? 0.55 : 1;
   const lh = p => p*0.3528*(dense ? 1.18 : 1.28);
   let col=0, top, y;
@@ -744,8 +746,8 @@ function drawSheet(secs, pt){
   doc.setTextColor(18,18,22);
   doc.setFontSize(13); tx(clean(C.title), M, M+4.6, 'helvetica', 'bold');
   doc.setFontSize(8); doc.setTextColor(110,110,120);
-  { const hd = clean(LEARN ? 'Quick reference' : 'Cheat sheet' + (C.testDate ? '  |  Test ' + fmtDay(parseDay(C.testDate)) : '')); tx(hd, 210-M-tw(hd), M+4.6); }
-  doc.setDrawColor(18,18,22); doc.setLineWidth(0.5); doc.line(M, M+7, 210-M, M+7); doc.setTextColor(18,18,22);
+  { const hd = clean(LEARN ? 'Quick reference' : 'Cheat sheet' + (C.testDate ? '  |  Test ' + fmtDay(parseDay(C.testDate)) : '')); tx(hd, PW-M-tw(hd), M+4.6); }
+  doc.setDrawColor(18,18,22); doc.setLineWidth(0.5); doc.line(M, M+7, PW-M, M+7); doc.setTextColor(18,18,22);
   top = M+10; y = top;
   const X = () => M + col*(CW+GAP);
   const brk = () => { col++; if (col>=COLS) { doc.addPage(); col=0; top=M; } y=top; };
@@ -811,7 +813,7 @@ function drawSheet(secs, pt){
   }
   doc.tx = tx;
   /* Safety net: text must stay inside the page and never sit on other text. A size where it does is skipped. */
-  doc.bad = boxes.some(b => b.x1 > 210-M+0.3 || b.x0 < M-0.3) || boxes.some((a,i) => boxes.some((b,j) => j>i && a.pg===b.pg && Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0) > 0.4 && Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0) > 0.6));
+  doc.bad = boxes.some(b => b.x1 > PW-M+0.3 || b.x0 < M-0.3) || boxes.some((a,i) => boxes.some((b,j) => j>i && a.pg===b.pg && Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0) > 0.4 && Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0) > 0.6));
   return doc;
 }
 const FIT = {};
@@ -824,12 +826,12 @@ async function makeFit(n){
   // Never drop content. build.py stops sheets this long, so this only runs if the course skipped that check.
   if (!doc) { pt = SIZES[SIZES.length-1]; doc = drawSheet(secs, pt); over = true; }
   const pages = doc.getNumberOfPages();
-  for (let i=1;i<=pages;i++){ doc.setPage(i); doc.setFontSize(7); doc.setTextColor(140,140,150); doc.tx(clean(C.title)+'  |  '+i+' of '+pages, 10, 297-5); }
+  for (let i=1;i<=pages;i++){ doc.setPage(i); doc.setFontSize(7); doc.setTextColor(140,140,150); doc.tx(clean(C.title)+'  |  '+i+' of '+pages, 10, PAPER(C).h-5); }
   return {doc, pt, pages, over};
 }
 function fitText(f, n){
   if (f.over) return `Every topic is kept, so this sheet runs onto ${f.pages} pages. Ask Claude to shorten it.`;
-  return n===1 ? 'Fits on one A4 page.' : (f.pages===2 ? 'Fills both A4 pages.' : 'Fits on one A4 page.');
+  const nm = PAPER(C).name; return n===1 || f.pages!==2 ? `Fits on one ${nm} page.` : `Fills both ${nm} pages.`;
 }
 async function showFit(){
   const n = sheetLimit(); const el = $('#fitStatus'); if (!el) return;
@@ -1073,7 +1075,7 @@ function sheetView(){
   const n = sheetLimit(); const S = sheetFor(n); const all = C.sheet||[];
   const rule = LEARN ? '' : C.sheetPages===1 ? 'Your class allows one page.' : C.sheetPages===2 ? 'Your class allows two pages (one sheet, both sides).' : '';
   setTimeout(showFit, 0);
-  return `<div class="bar" style="margin:0"><h2 style="margin:0">${LEARN?'Quick reference':'Cheat sheet'}</h2>${all.length?`<button class="btn" data-act="pdf">Download PDF (A4)</button>`:''}</div>
+  return `<div class="bar" style="margin:0"><h2 style="margin:0">${LEARN?'Quick reference':'Cheat sheet'}</h2>${all.length?`<button class="btn" data-act="pdf">Download PDF (${PAPER(C).name})</button>`:''}</div>
   <p class="lede" style="margin:10px 0 18px">${LEARN?'A one-glance summary to keep.':'The last thing you read before the test. '+esc(rule)}</p>
   ${all.length?`<div class="sheetbar"><div class="seg" role="group" aria-label="Pages" style="margin:0"><button aria-pressed="${n===1}" data-act="pages" data-n="1">One page</button><button aria-pressed="${n===2}" data-act="pages" data-n="2">Two pages</button></div><p class="status" id="fitStatus" role="status">Fitting to ${n===1?'one page':'two pages'}…</p></div><p class="status" id="pdfStatus" role="status" style="margin:0 0 16px"></p>
   <div class="sheet">${S.map(s=>`<section data-title="${esc(s.title)}"><h3>${esc(s.title)}</h3><div class="prose">${md(s.body)}</div></section>`).join('')}</div>`:`<div class="empty">${LEARN?'This course has no quick reference.':'This course has no cheat sheet.'}</div>`}`;

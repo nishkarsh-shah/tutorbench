@@ -10,11 +10,11 @@ Type `/tutor`, share what you have for a course (a review sheet, syllabus, slide
 - **lessons** for each topic: Bridge (links the idea to something you already know), Rule, worked Example, then Practice, with a graph or diagram only where words aren't enough
 - **graded practice** in your test's own format: multiple choice, numbers, tables, journal entries, ordering, matching, short and written answers, flashcards, and Python and SQL that run and are checked in the page (other languages are practised with short and written questions)
 - a **Weak spots** round built from the questions you got wrong
-- a **cheat sheet** you can download as a one- or two-page A4 PDF, or get on its own with `tutor sheet: 1p`
+- a **cheat sheet** you can download as a one- or two-page PDF (US Letter, or A4 if you ask), or get on its own with `tutor sheet: 1p`
 
 Numeric answers are computed by a script, not recalled from memory, and a build check refuses a course with a wrong answer key or a cheat sheet that won't fit its page.
 
-![The Learn and Practice pages on a phone, and the downloaded A4 cheat sheet](images/screens.png)
+![The Learn and Practice pages on a phone, and the downloaded cheat sheet](images/screens.png)
 
 ## Start here
 

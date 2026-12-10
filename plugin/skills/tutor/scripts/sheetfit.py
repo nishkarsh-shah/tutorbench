@@ -1,4 +1,4 @@
-"""Measure how the cheat sheet lays out on A4, exactly as the player's PDF export does.
+"""Measure how the cheat sheet lays out on US Letter (or A4), exactly as the player's PDF export does.
 
 The player (assets/player.html, drawSheet) draws the sheet in two columns and picks the
 largest font size, 14 pt down to 6 pt, at which it fits the page limit. This module repeats
@@ -117,7 +117,7 @@ def num_cols(rows):
     return out
 
 
-def layout(sections, pt, paper="a4", rec=None, head=None):
+def layout(sections, pt, paper="letter", rec=None, head=None):
     """Lay the sections out at pt and return (pages used, columns filled).
     With rec (a list), also record every drawing step, the same way the player draws its PDF:
     ("text", page, x, baseline, string, face, bold, size, rgb), ("line", page, x1, y1, x2, y2, width, rgb),
@@ -300,7 +300,7 @@ def sections_for(course, pages):
             for s in course.get("sheet", [])]
 
 
-def collisions(rec, paper="a4"):
+def collisions(rec, paper="letter"):
     """Text that leaves the page or sits on other text, from a recording made by layout(). Empty means clean."""
     PW = PAPER[paper][0]
     boxes = []
@@ -318,7 +318,7 @@ def collisions(rec, paper="a4"):
     return bad
 
 
-def fit(course, pages, paper="a4"):
+def fit(course, pages, paper="letter"):
     """Largest size at which the sheet fits in `pages` pages (or None), the pages used, and the share of them filled."""
     secs = sections_for(course, pages)
     for pt in SIZES:
