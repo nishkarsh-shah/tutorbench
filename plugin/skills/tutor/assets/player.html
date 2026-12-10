@@ -1075,7 +1075,7 @@ function sheetView(){
   const n = sheetLimit(); const S = sheetFor(n); const all = C.sheet||[];
   const rule = LEARN ? '' : C.sheetPages===1 ? 'Your class allows one page.' : C.sheetPages===2 ? 'Your class allows two pages (one sheet, both sides).' : '';
   setTimeout(showFit, 0);
-  return `<div class="bar" style="margin:0"><h2 style="margin:0">${LEARN?'Quick reference':'Cheat sheet'}</h2>${all.length?`<button class="btn" data-act="pdf">Download PDF (${PAPER(C).name})</button>`:''}</div>
+  return `<div class="bar" style="margin:0"><h2 style="margin:0">${LEARN?'Quick reference':'Cheat sheet'}</h2>${all.length?`<button class="btn" data-act="pdf">Download PDF</button>`:''}</div>
   <p class="lede" style="margin:10px 0 18px">${LEARN?'A one-glance summary to keep.':'The last thing you read before the test. '+esc(rule)}</p>
   ${all.length?`<div class="sheetbar"><div class="seg" role="group" aria-label="Pages" style="margin:0"><button aria-pressed="${n===1}" data-act="pages" data-n="1">One page</button><button aria-pressed="${n===2}" data-act="pages" data-n="2">Two pages</button></div><p class="status" id="fitStatus" role="status">Fitting to ${n===1?'one page':'two pages'}…</p></div><p class="status" id="pdfStatus" role="status" style="margin:0 0 16px"></p>
   <div class="sheet">${S.map(s=>`<section data-title="${esc(s.title)}"><h3>${esc(s.title)}</h3><div class="prose">${md(s.body)}</div></section>`).join('')}</div>`:`<div class="empty">${LEARN?'This course has no quick reference.':'This course has no cheat sheet.'}</div>`}`;
