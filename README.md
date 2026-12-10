@@ -19,7 +19,7 @@ https://github.com/user-attachments/assets/b8d5f894-6cc3-493e-ab6b-127e57375924
 
 <p align="center"><sub>The demo and screenshots use a small test course.</sub></p>
 
-> **New in 1.3.2:** long cheat sheet headings no longer overlap the next column. **1.3.1** added `tutor sheet:` for a one- or two-page cheat sheet PDF. **1.3** added SQL practice, checked by result right in the tutor, even inside Claude. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases)
+> **New in 1.3.1:** `tutor sheet:` makes just a one- or two-page cheat sheet PDF. **1.3** added SQL practice, checked by result right in the tutor, even inside Claude. [Release notes](https://github.com/nishkarsh-shah/tutorbench/releases)
 
 <br>
 
@@ -32,7 +32,7 @@ Type `/tutor` in Claude, share your course materials (or just the course name), 
 - **Practice:** graded, in your test's own format, with hints. Python and SQL answers run and are checked right in the page
 - **Sources:** every answer shows the page, slide or question it came from
 - **Weak spots:** a review round of the questions you missed
-- **Cheat sheet:** a one- or two-page A4 PDF. Need only the sheet? `tutor sheet: 1p` makes just the PDF
+- **Cheat sheet:** a one- or two-page PDF (US Letter, or A4 if you ask). Need only the sheet? `tutor sheet: 1p` makes just the PDF
 
 No server, no accounts, no cost beyond your Claude plan.
 
@@ -118,9 +118,9 @@ Later, `tutor add: <new files or notes>` extends the same course, `tutor sheet:`
 
 ## Screens
 
-<img src="docs/screens.png" alt="Learn and Practice tabs on a phone, and the downloaded A4 cheat sheet" width="100%">
+<img src="docs/screens.png" alt="Learn and Practice tabs on a phone, and the downloaded cheat sheet" width="100%">
 
-The page works on phones too, and the cheat sheet downloads as a real A4 PDF with proper symbols.
+The page works on phones too, and the cheat sheet downloads as a real PDF with proper symbols.
 
 <p align="center"><img src="docs/divider.svg" alt="" width="760"></p>
 
