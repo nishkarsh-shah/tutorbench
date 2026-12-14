@@ -193,7 +193,7 @@ Tell the student, briefly:
 - what's in it (topics, how many questions, the format it practises),
 - exam mode: anything flagged for them to check with their instructor,
 - if the course has `code` or `sql` questions: the hand-over line from `references/code.md` or `references/sql.md`,
-- what to do first (exam: open Plan and start today's first topic; the plan spreads the topics over the days left, skips busy days, and saves the last day for the Weak spots tab on its own. Learn: open Learn and start with the first topic; the home page keeps a Continue button. Refresher: start with the check-in card at the top of Plan; it takes a few minutes and trims the plan to what they've forgotten).
+- what to do first (exam: open Plan and start today's first topic; the plan spreads the topics over the days left, skips busy days, and ends on the Weak spots tab: a day of its own when time allows, otherwise after the last day's topics. Learn: open Learn and start with the first topic; the home page keeps a Continue button. Refresher: start with the check-in card at the top of Plan; it takes a few minutes and trims the plan to what they've forgotten).
 
 **Update notice** (last, once): run `python3 <skill-dir>/scripts/update_check.py`. It makes one request to github.com and sends nothing about the student or the course. It prints one line:
 
