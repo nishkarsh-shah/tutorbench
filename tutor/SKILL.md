@@ -105,7 +105,7 @@ If something you need is missing, say so and continue with what you have.
 - **Topics**, each tagged `certain` (on the review, or the instructor said so), `likely` (homework, emphasised in lectures) or `nice` (mentioned once).
 - **Format**: calculations, multiple choice, journal entries or tables, ordering, matching, written answers, code, definitions, proofs. Count what the review and past tests actually use; that mix drives which question types you write.
 - **Test date**, if the materials state one.
-- **Contradictions**: the syllabus and review disagree, a posted answer key has an arithmetic slip, two chapters use different conventions. Put each in `flags`. When an instructor key and the textbook disagree, follow the instructor (they grade the test) and flag it.
+- **Contradictions**: the syllabus and review disagree, a posted answer key has an arithmetic slip, two chapters use different conventions. Put each in `flags`: one point per flag, one short sentence where possible, the ones that change what to study first. When an instructor key and the textbook disagree, follow the instructor (they grade the test) and flag it.
 - **Live graded work**: homework or a quiz that is still open for credit. Do not solve it or write questions that mirror it closely; teach the same skill with different numbers and situations. This keeps the student on the right side of academic integrity rules.
 
 Tell the student, as a short status message rather than a question, in two or three lines, what you found (topics, format, date, anything flagged), or, with minimal materials, what you're assuming. Then continue unless they object.
