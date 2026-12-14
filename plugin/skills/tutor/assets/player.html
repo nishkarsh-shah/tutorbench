@@ -233,11 +233,11 @@ pre.out{font:13px/1.5 var(--mono);white-space:pre-wrap;margin:10px 0 0;color:var
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 /* long file names in lists wrap instead of widening the page */
 .row>div{min-width:0}.row .rt,.sec .panel .rt{overflow-wrap:anywhere}
-.ibtn{width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--mute);font:600 13px var(--disp);cursor:pointer;display:inline-grid;place-items:center;padding:0;box-shadow:var(--hi)}
+.ibtn{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font:600 19px var(--disp);cursor:pointer;display:inline-grid;place-items:center;padding:0;box-shadow:var(--hi)}
 .ibtn:hover{color:var(--ink)}
 /* Wide layout: the rail has no i, so keep one fixed top right. main gets extra right padding so the sticky layer tabs never run under it. */
 .ifix[hidden]{display:none}
-.ifix{position:fixed;top:16px;right:16px;z-index:6;width:34px;height:34px;font-size:14px;background:rgba(20,21,27,.72);color:var(--ink);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+.ifix{position:fixed;top:14px;right:16px;z-index:6;background:rgba(20,21,27,.72);color:var(--ink);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
 @media(min-width:901px){main{padding-right:max(5vw,68px)}}
 .dlg.about>div{width:100%;max-width:520px;max-height:88vh;overflow:auto}
 .ab-h{display:flex;align-items:center;gap:14px;margin-bottom:6px}.ab-h svg{width:44px;height:44px;flex:none}.ab-h h3{margin:0;font:600 20px var(--disp)}.ab-h small{color:var(--dim);font-size:12px}
@@ -851,7 +851,7 @@ const slug = s => (s||'tutor').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-
 function aboutHTML(){
   const exam = !LEARN;
   return `<div class="dlg about"><div role="dialog" aria-modal="true" aria-labelledby="abT">
-    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.3.2</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
+    <div class="ab-h"><svg aria-hidden="true"><use href="#tb-logo"/></svg><div><h3 id="abT">Tutorbench</h3><small>Version 1.3.3</small></div><button class="btn ghost ab-x" data-act="closedlg" style="padding:7px 14px">Close</button></div>
     <div class="ab-sec"><h4>Your progress</h4>
       <p>Saved in this browser only. Download a copy to keep it safe or to move to another device.</p>
       <div class="acts"><button class="btn ghost" data-act="pexport">Download progress</button><button class="btn ghost" data-act="pimport">Restore from file</button><button class="btn ghost" data-act="reset">Reset</button></div>
@@ -933,10 +933,18 @@ function schedule(){
   for(let d=today0(); d<end; d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)) if(!busy.has(dayKey(d))) days.push(new Date(d));
   if(!days.length) return [];
   const order=topics().filter(t=>(LEARN||t.priority!=='nice'||mastery(t)<1)&&!known(t)).slice().sort(byNeed);
-  const study = days.length>1 ? days.slice(0,-1) : days; const plan=study.map(d=>({d,items:[]}));
-  const span = order.length>=study.length ? study.length : Math.max(1, Math.min(study.length, Math.ceil(study.length*0.8)));
-  order.forEach((t,i)=>plan[Math.floor(i*span/order.length)].items.push(t));
-  if(days.length>1) plan.push({d:days[days.length-1],final:true,items:[]});
+  /* The last day is review only when the topics fit in the days before it. When time is short it takes topics too, a lighter share, then the review. */
+  const own = days.length>1 && order.length <= 3*(days.length-1);
+  const study = own ? days.slice(0,-1) : days; const plan=study.map(d=>({d,items:[]}));
+  if (own){
+    const span = order.length>=study.length ? study.length : Math.max(1, Math.min(study.length, Math.ceil(study.length*0.8)));
+    order.forEach((t,i)=>plan[Math.floor(i*span/order.length)].items.push(t));
+    plan.push({d:days[days.length-1],final:true,items:[]});
+  } else {
+    const room = study.length-1 + (study.length>1 ? 2/3 : 1);
+    order.forEach((t,i)=>plan[Math.min(study.length-1, Math.floor((i+0.5)*room/order.length))].items.push(t));
+    plan[study.length-1].review = true;
+  }
   return plan;
 }
 const topicRow = t => `<a class="row" href="#learn-${esc(t.id)}"><div><div class="rt">${esc(t.title)} ${tagH(t)}${known(t)?' <span class="tag known">Still know it</span>':''}</div>${t.summary?`<div class="rs">${esc(t.summary)}</div>`:''}</div><div class="rm"><div class="meter"><i style="width:${Math.round(mastery(t)*100)}%"></i></div>${Math.round(mastery(t)*100)}%</div></a>`;
@@ -945,10 +953,11 @@ const dayName = d => d.toLocaleDateString(undefined,{weekday:'short'});
 const dayDate = d => d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 const monday = d => addDays(d, -((d.getDay()+6)%7));
+const thenReview = () => LEARN ? '<a href="#final">then review</a>' : '<a href="#final">then weak spots and the cheat sheet</a>';
 function dayBody(p){
   if (p.busy) return '<span class="muted">Busy, nothing planned</span>';
   if (p.final) return LEARN ? '<a href="#final">Review</a> <span class="muted">· your misses, common mistakes, then the quick reference</span>' : '<a href="#final">Weak spots</a> <span class="muted">· your misses, the traps, then the cheat sheet</span>';
-  if (p.items.length) return p.items.slice(0,4).map(t=>`<a href="#learn-${esc(t.id)}">${esc(t.title)}</a>`).join('<span class="sep"> · </span>')+(p.items.length>4?` <span class="muted">+ ${p.items.length-4} more</span>`:'');
+  if (p.items.length) return p.items.slice(0,4).map(t=>`<a href="#learn-${esc(t.id)}">${esc(t.title)}</a>`).join('<span class="sep"> · </span>')+(p.items.length>4?` <span class="muted">+ ${p.items.length-4} more</span>`:'')+(p.review?'<span class="sep"> · </span>'+thenReview():'');
   return '<a href="#practice">Mixed practice</a> <span class="muted">· and fix any misses</span>';
 }
 const dayRow = (p,tk) => `<div class="pd${dayKey(p.d)===tk?' today':''}${p.busy?' off':''}"><div class="dn">${dayKey(p.d)===tk?'Today':esc(dayName(p.d))}<small>${esc(dayDate(p.d))}</small></div><div class="dt">${dayBody(p)}</div></div>`;
@@ -960,7 +969,7 @@ function planHTML(plan){
   const rows = today.final ? all : all.slice(1);
   const nTopics = plan.reduce((n,p)=>n+p.items.length,0);
   const head = `<div class="ph"><h3>Your plan</h3><span class="muted">${plan.length} study day${plan.length===1?'':'s'} · ${nTopics} topic${nTopics===1?'':'s'} · ${LEARN?'finish by':'test'} ${esc(fmtDay(parseDay(C.testDate)))}</span></div>`;
-  const todayCard = today.final ? '' : `<div class="today-card"><div class="tc-h"><span>${dayKey(today.d)===tk?'Today':'Next study day · '+esc(fmtDay(today.d))}</span><span class="muted">${today.items.length?today.items.length+' topic'+(today.items.length>1?'s':''):'Review day'}</span></div>${today.items.length?today.items.slice(0,5).map(t=>`<a class="tc-row" href="#learn-${esc(t.id)}"><span>${esc(t.title)}</span><span class="muted">${Math.round(mastery(t)*100)}%</span></a>`).join('')+(today.items.length>5?`<a class="tc-row" href="#learn"><span class="muted">and ${today.items.length-5} more</span><span class="muted">→</span></a>`:''):`<a class="tc-row" href="#practice"><span>Mixed practice on what you’ve covered</span><span class="muted">→</span></a>`}</div>`;
+  const todayCard = today.final ? '' : `<div class="today-card"><div class="tc-h"><span>${dayKey(today.d)===tk?'Today':'Next study day · '+esc(fmtDay(today.d))}</span><span class="muted">${today.items.length?today.items.length+' topic'+(today.items.length>1?'s':''):'Review day'}</span></div>${today.items.length?today.items.slice(0,5).map(t=>`<a class="tc-row" href="#learn-${esc(t.id)}"><span>${esc(t.title)}</span><span class="muted">${Math.round(mastery(t)*100)}%</span></a>`).join('')+(today.items.length>5?`<a class="tc-row" href="#learn"><span class="muted">and ${today.items.length-5} more</span><span class="muted">→</span></a>`:''):`<a class="tc-row" href="#practice"><span>Mixed practice on what you’ve covered</span><span class="muted">→</span></a>`}${today.review?`<a class="tc-row" href="#final"><span>${LEARN?'Then review':'Then weak spots and the cheat sheet'}</span><span class="muted">→</span></a>`:''}</div>`;
   if (all.length <= 8) return `<div class="sec">${head}${todayCard}<div class="panel plan">${rows.map(p=>dayRow(p,tk)).join('')}</div></div>`;
   const cutoff = addDays(monday(today0()), 28);
   const weeks = []; for (const p of rows) { const m = p.d >= cutoff; const k = m ? 'm'+p.d.getFullYear()+'-'+p.d.getMonth() : dayKey(monday(p.d)); let w = weeks[weeks.length-1]; if (!w || w.k!==k) weeks.push(w={k, month:m, start:m?p.d:monday(p.d), days:[]}); w.days.push(p); }
