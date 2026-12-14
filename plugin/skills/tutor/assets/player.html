@@ -91,6 +91,13 @@ a.row:hover .rt{text-decoration:underline;text-underline-offset:3px}
 .small{font-size:13px}
 .flag{background:linear-gradient(180deg,rgba(230,196,126,.10),rgba(230,196,126,.04));border:1px solid rgba(230,196,126,.28);box-shadow:var(--hi);border-radius:var(--r);padding:14px 18px;margin:0 0 14px;font-size:15px}
 .flag b{color:var(--warn);font-weight:600}
+.flags{padding:0 18px}
+.flags summary{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;cursor:pointer;list-style:none}
+.flags summary::-webkit-details-marker{display:none}
+.flags summary::after{content:'Show';color:var(--mute);font-size:13px}
+.flags[open] summary::after{content:'Hide'}
+.flags ul{list-style:none;margin:0;padding:0 0 4px}
+.flags li{border-top:1px solid rgba(230,196,126,.22);padding:11px 0}
 .pywarn{display:flex;gap:10px;align-items:flex-start;border:1px solid rgba(230,196,126,.28);background:rgba(230,196,126,.06);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.5}
 .pywarn>b{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--warn);color:#14151b;font-weight:700;font-size:13px;margin-top:1px}
 .pywarn span b{color:var(--warn);font-weight:600}
@@ -977,12 +984,19 @@ function pyNoteHTML(){
   if (!n || !IN_CLAUDE || P.pyNote || P.pyOk) return '';
   return `<div class="flag pynote"><b>Code questions run in your browser.</b> This course has ${n} code question${n>1?'s':''}, and Python can’t run inside Claude’s viewer. To practise ${n>1?'them':'it'}, open the tutor in your browser: in Claude, choose Share → Export → HTML, then open the file. Start there so all your progress stays in one place. <button class="btn link" data-act="pynote">Dismiss</button></div>`;
 }
+/* One note shows as it is; several fold into one closed box, so they don't push the plan down. Never dismissible: they can change what to study. */
+function flagsHTML(){
+  const f=C.flags||[]; if (!f.length) return '';
+  const head=LEARN?'Worth knowing':'Check with your instructor';
+  if (f.length===1) return `<div class="flag"><b>${head}.</b> ${inl(f[0])}</div>`;
+  return `<details class="flag flags"><summary><b>${head} (${f.length})</b></summary><ul>${f.map(x=>`<li>${inl(x)}</li>`).join('')}</ul></details>`;
+}
 function planView(){
   const plan=schedule(); const tk=dayKey(today0());
   const next = topics().slice().sort(byNeed).find(t=>mastery(t)<1&&!known(t));
   const card = ciCard(); const pending = card.startsWith('<div');
   return `<h2>${esc(C.title)}</h2><p class="lede">${esc(C.summary||C.goal||'')}</p>
-  ${pyNoteHTML()}${(C.flags||[]).map(f=>`<div class="flag"><b>${LEARN?'Worth knowing.':'Check with your instructor.'}</b> ${inl(f)}</div>`).join('')}
+  ${pyNoteHTML()}${flagsHTML()}
   ${pending?`<div style="margin:22px 0 0">${card}</div>`:''}${pending?'':`<div class="acts" style="margin:22px 0 0">${next?`<a class="btn" href="#learn-${esc(next.id)}">Continue: ${esc(next.title)}</a>`:''}<a class="btn ghost" href="#practice">Mixed practice</a>${weakIds().length?`<a class="btn ghost" href="#final">Fix ${weakIds().length} miss${weakIds().length>1?'es':''}</a>`:''}</div>${card}`}
   ${planHTML(plan)}
   <div class="sec"><h3>Topics</h3>${topicList()}</div>

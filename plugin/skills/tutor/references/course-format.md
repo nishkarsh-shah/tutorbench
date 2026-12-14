@@ -43,7 +43,7 @@ One JSON file per course. `scripts/build.py` checks it and puts it into the play
 | `busyDays` | no | Dates the plan skips. |
 | `format` | no | How the student will be tested, as detected from their materials. |
 | `sources` | no | What the course was built from. With an `id`, `unit` and range, questions can cite them: see "Sources and references". Leave it out when the student shared no materials. |
-| `flags` | no | Contradictions or doubts in the materials. Shown at the top of the plan as "Check with your instructor." |
+| `flags` | no | Contradictions or doubts in the materials. Shown at the top of the plan under "Check with your instructor", folded into one box when there are several. One point each, short, what changes the studying first. |
 | `datasets` | for `sql` | Practice databases for `sql` questions: see `references/sql.md`. |
 | `topics` | yes | In teaching order. |
 | `sheet` | recommended | Cheat-sheet sections. See "Cheat sheet" below. |
